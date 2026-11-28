@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>МГТУ — Трекер долгов и пар</title>
+<style>
+  :root {
+    --bg: #0c0d10;
+    --surface: #16181f;
+    --surface2: #1f222c;
+    --border: #2a2e3b;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.16);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.16);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.16);
+    --ok: #10b981;
+    --ok-soft: rgba(16, 185, 129, 0.16);
+    --purple: #8b5cf6;
+    --purple-soft: rgba(139, 92, 246, 0.18);
+    --radius: 14px;
+    --nav-h: 64px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4; overflow-x: hidden;
+  }
+
+  body { padding-bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom, 0px)); }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 14px 14px 16px; }
+
+  /* Header */
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+  .title-block h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .title-block .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; }
+
+  .btn-icon {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-icon:active { transform: scale(0.96); }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(22, 24, 31, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 80;
+  }
+  .bnav-btn {
+    border: none; background: transparent; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: 10px; font-weight: 700; cursor: pointer; padding: 6px 2px;
+  }
+  .bnav-btn .bnav-ico { font-size: 19px; line-height: 1; }
+  .bnav-btn.active { color: var(--accent); }
+
+  /* Stats & Progress */
+  .stats-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .progress-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .progress-bar-bg { height: 10px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; position: relative; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); width: 0%; transition: width 0.3s ease; border-radius: 999px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat-box { background: var(--surface2); border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; }
+  .stat-box:active { transform: scale(0.97); }
+  .stat-num { font-size: 18px; font-weight: 800; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .c-danger { color: var(--danger); } .c-warn { color: var(--warn); } .c-ok { color: var(--ok); } .c-accent { color: var(--accent); }
+
+  /* Action Strips & Filters */
+  .action-strip { display: flex; gap: 8px; margin-bottom: 12px; }
+  .btn-copy-debts {
+    flex: 1; background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd;
+    border-radius: 11px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-copy-debts.purple { background: var(--purple-soft); border-color: rgba(139, 92, 246, 0.45); color: #c4b5fd; }
+  .btn-copy-debts.ok { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+  .btn-copy-debts:active { transform: scale(0.98); }
+
+  .filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  .pill-row::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+  .pill.hot.active { background: var(--danger-soft); border-color: var(--danger); color: #fca5a5; }
+  .select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  select, input[type="text"], input[type="number"], input[type="date"], textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 9px 10px; font-size: 14px; font-family: inherit; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+
+  /* Sections & Task Cards */
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px 0;
+    padding: 4px 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border);
+  }
+  .section-header.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+  .section-header.warn { color: #fcd34d; border-color: rgba(245,158,11,0.3); }
+  .section-header.info { color: #93c5fd; border-color: rgba(59,130,246,0.3); }
+  .section-header.done { color: #6ee7b7; border-color: rgba(16,185,129,0.3); }
+  .section-header.collapsible { cursor: pointer; user-select: none; }
+  .section-count { font-size: 11px; background: var(--surface2); padding: 2px 8px; border-radius: 999px; }
+
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-card {
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    border-radius: var(--radius); padding: 12px; transition: opacity 0.2s;
+  }
+  .task-card.urgent { border-left-color: var(--danger); }
+  .task-card.soon { border-left-color: var(--warn); }
+  .task-card.done { border-left-color: var(--ok); opacity: 0.62; }
+  .task-top { display: flex; align-items: flex-start; gap: 10px; }
+
+  .check-btn {
+    width: 26px; height: 26px; min-width: 26px; border-radius: 8px; border: 2px solid var(--border);
+    background: var(--surface2); color: #fff; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; margin-top: 2px; font-size: 14px; font-weight: 800;
+  }
+  .task-card.done .check-btn { background: var(--ok); border-color: var(--ok); }
+  .task-main { flex: 1; min-width: 0; }
+  .task-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--surface2); color: var(--text-muted); }
+  .badge-subj { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+  .badge-type { background: var(--purple-soft); color: #c4b5fd; }
+  .badge-danger { background: var(--danger-soft); color: #fca5a5; }
+  .badge-warn { background: var(--warn-soft); color: #fcd34d; }
+  .badge-ok { background: var(--ok-soft); color: #6ee7b7; }
+  .badge-time { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+
+  .task-title { font-size: 15px; font-weight: 700; margin: 0 0 4px 0; word-break: break-word; }
+  .task-card.done .task-title { text-decoration: line-through; color: var(--text-muted); }
+  .task-note { font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0; }
+
+  .task-controls {
+    display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 6px;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); align-items: center;
+  }
+  .mini-input { padding: 6px 8px !important; font-size: 12px !important; background: var(--surface2) !important; border-radius: 8px !important; }
+  .icon-act {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted);
+    border-radius: 8px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px;
+  }
+  .icon-act.del:active, .icon-act.del:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* Checklist */
+  .checklist-wrap { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .checklist-toggle { background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 0; display: inline-flex; align-items: center; gap: 4px; }
+  .checklist-box { margin-top: 6px; background: var(--surface2); border-radius: 10px; padding: 8px; }
+  .check-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .check-item:last-of-type { border-bottom: none; }
+  .check-item input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--ok); cursor: pointer; margin: 0; }
+  .check-item.done-item span { text-decoration: line-through; color: var(--text-muted); }
+  .check-add-row { display: flex; gap: 6px; margin-top: 6px; }
+  .check-mini-add-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 4px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  /* BRS */
+  .brs-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
+  .brs-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; margin-bottom: 10px; }
+  .brs-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .brs-name { font-size: 15px; font-weight: 700; }
+  .brs-bar-wrap { height: 12px; background: var(--surface2); border-radius: 999px; overflow: hidden; position: relative; margin-bottom: 10px; }
+  .brs-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+  .brs-pass-line { position: absolute; top: 0; bottom: 0; left: 60%; width: 2px; background: rgba(255, 255, 255, 0.55); z-index: 2; }
+  .brs-modules-grid { display: grid; gap: 8px; margin-top: 8px; }
+  .brs-modules-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .brs-modules-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .brs-mod-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; text-align: center; }
+  .brs-mod-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+  .brs-mod-input { width: 100% !important; text-align: center; font-weight: 800; font-size: 14px !important; padding: 5px 4px !important; background: var(--surface) !important; border-radius: 7px !important; }
+  .brs-sub-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .mini-pill-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+  /* Schedule & Scanner */
+  .week-banner { background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.35); color: #93c5fd; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
+  .week-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+  .day-card.today { border: 1px solid var(--accent); box-shadow: 0 0 16px rgba(59, 130, 246, 0.16); }
+  .day-title { font-size: 15px; font-weight: 800; color: #93c5fd; margin: 0 0 8px 0; display: flex; justify-content: space-between; align-items: center; }
+  .today-pill { font-size: 11px; background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .lesson { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+  .lesson:first-of-type { border-top: none; padding-top: 0; }
+  .lesson.current-lesson { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 8px 10px !important; margin: 4px 0; }
+  .lesson.next-lesson { background: rgba(245, 158, 11, 0.1); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 10px; padding: 8px 10px !important; margin: 4px 0; }
+  .status-tag { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 6px; border-radius: 5px; margin-bottom: 4px; }
+  .status-tag.active { background: var(--ok); color: #000; }
+  .status-tag.next { background: var(--warn); color: #000; }
+  .lesson-time { font-size: 12px; font-weight: 700; color: var(--warn); min-width: 78px; }
+  .lesson-info { flex: 1; }
+  .lesson-name { font-size: 14px; font-weight: 700; }
+  .lesson-meta { font-size: 12px; color: var(--text-muted); }
+
+  .scan-drop { display: block; border: 2px dashed rgba(139, 92, 246, 0.55); background: rgba(139, 92, 246, 0.08); border-radius: 14px; padding: 20px 14px; text-align: center; cursor: pointer; margin-bottom: 12px; }
+  .scan-drop input { display: none; }
+  .scan-thumbs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .scan-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Timer */
+  .timer-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 16px; text-align: center; margin-bottom: 14px; }
+  .timer-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+  .timer-mode-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); border-radius: 11px; padding: 9px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .timer-mode-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #93c5fd; }
+  .timer-task-wrap { margin-bottom: 16px; text-align: left; }
+  .timer-task-wrap label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; }
+  .timer-ring-wrap { position: relative; width: 210px; height: 210px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; }
+  .timer-ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .timer-digits { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1; }
+  .timer-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-weight: 600; }
+  .timer-controls { display: flex; gap: 10px; justify-content: center; }
+  .timer-btn-main { flex: 1; max-width: 200px; background: var(--accent); color: #fff; border: none; border-radius: 13px; padding: 13px 16px; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .timer-btn-main.running { background: var(--warn); color: #000; }
+  .timer-btn-sec { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 13px; padding: 13px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .timer-stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Cheats & DB */
+  .search-box { margin-bottom: 10px; }
+  .cheat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; margin-bottom: 10px; }
+  .cheat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cheat-title { font-size: 15px; font-weight: 800; }
+  .cheat-body { font-size: 13px; color: #d1d5db; line-height: 1.55; }
+  .formula-row { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 8px; padding: 7px 10px; margin: 6px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: #e5e7eb; overflow-x: auto; }
+
+  .db-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface2); padding: 4px; border-radius: 11px; margin-bottom: 12px; }
+  .db-tab { border: none; background: transparent; color: var(--text-muted); padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .db-tab.active { background: var(--accent); color: #fff; }
+  .db-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .db-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .db-card-title { font-size: 14px; font-weight: 700; }
+  .db-card-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .db-card-link { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; color: #93c5fd; text-decoration: none; word-break: break-all; }
+
+  /* FAB, Modals, Toast */
+  .fab {
+    position: fixed; right: 16px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px));
+    background: var(--accent); color: #fff; border: none; border-radius: 999px;
+    padding: 13px 18px; font-size: 14px; font-weight: 800; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.45);
+    cursor: pointer; z-index: 60; display: flex; align-items: center; gap: 6px;
+  }
+  .fab:active { transform: scale(0.95); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: none; align-items: flex-end; justify-content: center; z-index: 120; }
+  .modal-backdrop.open { display: flex; }
+  .modal-backdrop.center-modal { align-items: center; padding: 16px; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px 20px 0 0; width: 100%; max-width: 600px; padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)); max-height: 90vh; overflow-y: auto; }
+  .modal-backdrop.center-modal .modal { border-radius: 18px; max-width: 400px; padding: 20px 18px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-secondary { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .btn-danger { width: 100%; background: var(--danger-soft); color: #fca5a5; border: 1px solid var(--danger); border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: #1f2937; color: #fff; border: 1px solid var(--border); padding: 10px 16px;
+    border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    z-index: 250; opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease;
+    max-width: 92vw; text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.ok { border-color: var(--ok); color: #6ee7b7; }
+  .toast.danger { border-color: var(--danger); color: #fca5a5; }
+
+  .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); font-size: 14px; }
+  .hidden { display: none !important; }
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+<div class="toast" id="toastBox"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="title-block">
+      <h1 id="headerGroupTitle">МГТУ · Трекер</h1>
+      <div class="sub" id="todayLabel">Трекер выживания</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="openDbModal()">👨‍🏫 База</button>
+      <button class="btn-icon" onclick="openSettings()">⚙️ Бэкап</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: TASKS -->
+  <div id="viewTasks">
+    <div class="stats-card">
+      <div class="progress-row">
+        <span>Прогресс закрытия долгов</span>
+        <span id="progressText">0% (0 / 0)</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="stats-grid">
+        <div class="stat-box" onclick="setQuickFilter('all')"><div class="stat-num c-accent" id="stTotal">0</div><div class="stat-label">Всего</div></div>
+        <div class="stat-box" onclick="setQuickFilter('active')"><div class="stat-num c-warn" id="stLeft">0</div><div class="stat-label">Осталось</div></div>
+        <div class="stat-box" onclick="setQuickFilter('hot')"><div class="stat-num c-danger" id="stHot">0</div><div class="stat-label">Горят</div></div>
+        <div class="stat-box" onclick="setQuickFilter('done')"><div class="stat-num c-ok" id="stDone">0</div><div class="stat-label">Сдано</div></div>
+      </div>
+    </div>
+
+    <div class="action-strip">
+      <button class="btn-copy-debts" onclick="copyDebtsText()">📋 Скопировать долги текстом</button>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="taskSearch" placeholder="🔍 Поиск по названию, предмету или заметке..." oninput="renderTasks()">
+      <div class="pill-row">
+        <button class="pill active" data-qf="all" onclick="setQuickFilter('all')">Все</button>
+        <button class="pill hot" data-qf="hot" onclick="setQuickFilter('hot')">🔥 Горят / Проср.</button>
+        <button class="pill" data-qf="active" onclick="setQuickFilter('active')">⏳ Не сдано</button>
+        <button class="pill" data-qf="done" onclick="setQuickFilter('done')">✅ Сдано</button>
+      </div>
+      <div class="select-row">
+        <select id="filterSubject" onchange="renderTasks()"><option value="ALL">Все предметы</option></select>
+        <select id="filterType" onchange="renderTasks()"><option value="ALL">Все разделы</option></select>
+      </div>
+    </div>
+
+    <div class="task-list" id="taskList"></div>
+  </div>
+
+  <!-- VIEW 2: BRS -->
+  <div id="viewBrs" class="hidden">
+    <div class="stats-card">
+      <div class="progress-row">
+        <span>Допуски к сессии (порог 60 б.)</span>
+        <span id="brsSummaryText">0 / 0</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="brsSummaryFill"></div></div>
+      <div class="brs-summary">
+        <div class="stat-box"><div class="stat-num c-ok" id="brsOkCount">0</div><div class="stat-label">Допуск есть</div></div>
+        <div class="stat-box"><div class="stat-num c-warn" id="brsMidCount">0</div><div class="stat-label">Добить (40–59)</div></div>
+        <div class="stat-box"><div class="stat-num c-danger" id="brsRiskCount">0</div><div class="stat-label">Зона риска</div></div>
+      </div>
+    </div>
+    <div class="action-strip">
+      <button class="btn-copy-debts" onclick="openAddSubjectModal()">＋ Добавить предмет в БРС</button>
+    </div>
+    <div id="brsList"></div>
+  </div>
+
+  <!-- VIEW 3: SCHEDULE -->
+  <div id="viewSchedule" class="hidden">
+    <div class="week-banner" id="weekBanner"><span>Определяем учебную неделю...</span></div>
+    <div class="action-strip">
+      <button class="btn-copy-debts purple" onclick="openScanModal()">📸 Скан по фото (ИИ)</button>
+      <button class="btn-copy-debts ok" onclick="openGroupShareModal()">👥 Код группы</button>
+    </div>
+    <div class="week-switch">
+      <button class="pill active" id="btnChisl" onclick="setWeekType('chisl')">Числитель</button>
+      <button class="pill" id="btnZnam" onclick="setWeekType('znam')">Знаменатель</button>
+    </div>
+    <div id="scheduleContainer"></div>
+  </div>
+
+  <!-- VIEW 4: POMODORO TIMER -->
+  <div id="viewTimer" class="hidden">
+    <div class="timer-card">
+      <div class="timer-modes">
+        <button class="timer-mode-btn active" data-mode="hard" onclick="selectTimerMode('hard', 45)">🔥 Хардкор (45 мин)</button>
+        <button class="timer-mode-btn" data-mode="classic" onclick="selectTimerMode('classic', 25)">⚡ Классика (25 мин)</button>
+        <button class="timer-mode-btn" data-mode="sprint" onclick="selectTimerMode('sprint', 50)">💀 Спринт (50 мин)</button>
+        <button class="timer-mode-btn" data-mode="break" onclick="selectTimerMode('break', 15)">☕ Перерыв (15 мин)</button>
+      </div>
+      <div class="timer-task-wrap">
+        <label>Над каким долгом работаем?</label>
+        <select id="timerTaskSelect"><option value="">Без привязки к задаче</option></select>
+      </div>
+      <div class="timer-ring-wrap">
+        <svg width="210" height="210" viewBox="0 0 210 210">
+          <circle cx="105" cy="105" r="94" fill="none" stroke="#1f222c" stroke-width="10"></circle>
+          <circle id="timerRing" cx="105" cy="105" r="94" fill="none" stroke="#3b82f6" stroke-width="10" stroke-linecap="round" stroke-dasharray="590.62" stroke-dashoffset="0"></circle>
+        </svg>
+        <div>
+          <div class="timer-digits" id="timerDisplay">45:00</div>
+          <div class="timer-sub" id="timerStatusLabel">Готов ботать</div>
+        </div>
+      </div>
+      <div class="timer-controls">
+        <button class="timer-btn-main" id="timerToggleBtn" onclick="toggleTimer()">▶ Погнали</button>
+        <button class="timer-btn-sec" onclick="resetTimer()">↺ Сброс</button>
+      </div>
+    </div>
+    <div class="timer-stats-row">
+      <div class="stats-card" style="margin-bottom:0; text-align:center;">
+        <div class="stat-num c-accent" id="timerTodayMin">0 мин</div>
+        <div class="stat-label">Отпахано сегодня</div>
+      </div>
+      <div class="stats-card" style="margin-bottom:0; text-align:center;">
+        <div class="stat-num c-ok" id="timerSessions">0</div>
+        <div class="stat-label">Сессий закрыто</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 5: CHEATS -->
+  <div id="viewCheats" class="hidden">
+    <div class="action-strip">
+      <button class="btn-copy-debts" onclick="openCheatModal()">＋ Добавить свою шпору</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="cheatSearch" placeholder="🔍 Поиск по шпорам (пределы, разрыв, прокатка...)" oninput="renderCheats()">
+    </div>
+    <div class="pill-row" style="margin-bottom:12px;">
+      <button class="pill active" data-cs="ALL" onclick="setCheatFilter('ALL')">Все</button>
+      <button class="pill" data-cs="Матан" onclick="setCheatFilter('Матан')">Матан</button>
+      <button class="pill" data-cs="Ангем" onclick="setCheatFilter('Ангем')">Ангем</button>
+      <button class="pill" data-cs="УТП МТ13" onclick="setCheatFilter('УТП МТ13')">УТП</button>
+      <button class="pill" data-cs="Химия" onclick="setCheatFilter('Химия')">Химия</button>
+      <button class="pill" data-cs="Свои" onclick="setCheatFilter('Свои')">⭐ Свои</button>
+    </div>
+    <div id="cheatsList"></div>
+  </div>
+</div>
+
+<button class="fab" id="fabAdd" onclick="openTaskModal()">＋ Долг</button>
+
+<nav class="bottom-nav">
+  <button class="bnav-btn active" id="navTasks" onclick="switchView('tasks')"><span class="bnav-ico">📋</span><span>Долги</span></button>
+  <button class="bnav-btn" id="navBrs" onclick="switchView('brs')"><span class="bnav-ico">🎯</span><span>БРС</span></button>
+  <button class="bnav-btn" id="navSchedule" onclick="switchView('schedule')"><span class="bnav-ico">📅</span><span>Пары</span></button>
+  <button class="bnav-btn" id="navTimer" onclick="switchView('timer')"><span class="bnav-ico">⏱</span><span>Бот</span></button>
+  <button class="bnav-btn" id="navCheats" onclick="switchView('cheats')"><span class="bnav-ico">📖</span><span>Шпоры</span></button>
+</nav>
+
+<!-- ONBOARDING MODAL -->
+<div class="modal-backdrop center-modal" id="onboardingModal">
+  <div class="modal">
+    <h2 style="margin:0 0 6px 0; font-size:20px;">👋 Привет, бауманец!</h2>
+    <p style="margin:0 0 14px 0; font-size:13px; color:var(--text-muted);">
+      Выбери, как начнём: загрузить готовую базу МТ1-11/6 или настроить под свою группу (расписание распознаем по фотке за 5 секунд).
+    </p>
+    <div class="form-group">
+      <label>Твоя группа (для другого факультета)</label>
+      <input type="text" id="onbGroupInput" placeholder="Например: ИУ7-12Б или СМ2-11">
+    </div>
+    <button class="btn-primary" onclick="finishOnboarding('custom')">🚀 Начать со своей группой</button>
+    <button class="btn-secondary" onclick="finishOnboarding('mt1')">⚙️ Я из МТ1-11/6 (готовая база)</button>
+  </div>
+</div>
+
+<!-- AI SCAN MODAL -->
+<div class="modal-backdrop" id="scanModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📸 ИИ-сканер расписания</h2>
+      <button class="btn-icon" onclick="closeModal('scanModal')">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+      Выбери 1–6 скриншотов расписания. Нейросеть сама вытащит пары, предметы, БРС и преподов.
+    </p>
+    <div class="form-group">
+      <label>Что на этих скринах?</label>
+      <select id="scanWeekHint">
+        <option value="Определи сам по скринам (числитель и/или знаменатель)">Определить автоматически (оба сразу)</option>
+        <option value="На скринах ТОЛЬКО ЧИСЛИТЕЛЬ (нечётная неделя)">Только Числитель</option>
+        <option value="На скринах ТОЛЬКО ЗНАМЕНАТЕЛЬ (чётная неделя)">Только Знаменатель</option>
+        <option value="Расписание одинаковое для числителя и знаменателя">Одинаковое на обе недели</option>
+      </select>
+    </div>
+    <label class="scan-drop" for="scanFileInput">
+      <input type="file" id="scanFileInput" accept="image/*" multiple onchange="handleScanFiles(this.files)">
+      <div style="font-size:26px; margin-bottom:4px;">🖼️</div>
+      <div style="font-size:14px; font-weight:700;" id="scanDropLabel">Нажми, чтобы выбрать скриншоты</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">До 6 фоток за раз (авто-сжатие)</div>
+      <div class="scan-thumbs" id="scanThumbs"></div>
+    </label>
+    <button class="btn-primary" id="scanStartBtn" onclick="runAiScan()" disabled>✨ Распознать расписание</button>
+  </div>
+</div>
+
+<!-- GROUP SHARE MODAL -->
+<div class="modal-backdrop" id="groupShareModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>👥 Поделиться с группой</h2>
+      <button class="btn-icon" onclick="closeModal('groupShareModal')">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+      Один человек сканит расписание и кидает код в беседу — остальные вставляют его сюда и получают готовые пары и предметы за секунду.
+    </p>
+    <button class="btn-primary" onclick="copyGroupCode()">📤 Скопировать код моей группы</button>
+    <div class="form-group" style="margin-top:14px;">
+      <label>Вставить код от одногруппника</label>
+      <textarea id="groupCodeInput" rows="3" placeholder="Вставь сюда код вида BMSTU1:..."></textarea>
+    </div>
+    <button class="btn-secondary" onclick="importGroupCode()">📥 Загрузить расписание по коду</button>
+  </div>
+</div>
+
+<!-- ADD SUBJECT MODAL -->
+<div class="modal-backdrop center-modal" id="addSubjectModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Новый предмет</h2>
+      <button class="btn-icon" onclick="closeModal('addSubjectModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Название предмета</label>
+      <input type="text" id="newSubjName" placeholder="Например: Физика или Сопромат">
+    </div>
+    <div class="form-group">
+      <label>Сколько модулей в БРС?</label>
+      <select id="newSubjMods"><option value="2">2 модуля</option><option value="3">3 модуля</option></select>
+    </div>
+    <button class="btn-primary" onclick="addNewSubject()">Добавить</button>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-backdrop" id="taskModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Новый долг / задание</h2>
+      <button class="btn-icon" onclick="closeModal('taskModal')">✕</button>
+    </div>
+    <input type="hidden" id="editId">
+    <div class="form-row">
+      <div class="form-group"><label>Предмет</label><select id="fSubject"></select></div>
+      <div class="form-group"><label>Раздел</label><select id="fType"></select></div>
+    </div>
+    <div class="form-group"><label>Название задания</label><input type="text" id="fTitle" placeholder="Например: РК1 пересдача / Лаба 4"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Дедлайн</label><input type="date" id="fDeadline"></div>
+      <div class="form-group">
+        <label>Статус</label>
+        <select id="fStatus">
+          <option value="Не начато">Не начато</option>
+          <option value="В процессе">В процессе</option>
+          <option value="Просрочено">Просрочено</option>
+          <option value="Сдано">Сдано</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Заметка</label><textarea id="fNote" rows="2" placeholder="Что нужно сделать..."></textarea></div>
+    <button class="btn-primary" onclick="saveTask()">Сохранить</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Бэкап и настройки</h2>
+      <button class="btn-icon" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Твоя группа (в шапке)</label>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="settingsGroupInput" placeholder="МТ1-11/6">
+        <button class="btn-icon" onclick="saveGroupName()">ОК</button>
+      </div>
+    </div>
+    <button class="btn-secondary" onclick="exportJSON()">📤 Скопировать полный бэкап (JSON)</button>
+    <div class="form-group" style="margin-top:12px;">
+      <label>Импорт из JSON (v5–v8)</label>
+      <textarea id="importArea" rows="3" placeholder="Вставь сюда сохранённый JSON"></textarea>
+    </div>
+    <button class="btn-secondary" onclick="importJSON()">📥 Загрузить из JSON</button>
+    <button class="btn-danger" onclick="askResetProfile()">🔄 Сменить группу / Сбросить всё</button>
+  </div>
+</div>
+
+<!-- CHEAT MODAL -->
+<div class="modal-backdrop" id="cheatModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Новая шпора</h2>
+      <button class="btn-icon" onclick="closeModal('cheatModal')">✕</button>
+    </div>
+    <div class="form-group"><label>Предмет</label><select id="cSubject"></select></div>
+    <div class="form-group"><label>Заголовок</label><input type="text" id="cTitle" placeholder="Например: Интегралы / Код на C"></div>
+    <div class="form-group"><label>Текст / формулы</label><textarea id="cBody" rows="5" placeholder="Впиши формулы или код..."></textarea></div>
+    <button class="btn-primary" onclick="saveCustomCheat()">Сохранить шпору</button>
+  </div>
+</div>
+
+<!-- DB MODAL -->
+<div class="modal-backdrop" id="dbModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>База: Преподы и Ссылки</h2>
+      <button class="btn-icon" onclick="closeModal('dbModal')">✕</button>
+    </div>
+    <div class="db-tabs">
+      <button class="db-tab active" id="dbTabTeachers" onclick="switchDbTab('teachers')">👨‍🏫 Преподы</button>
+      <button class="db-tab" id="dbTabLinks" onclick="switchDbTab('links')">🔗 Ссылки</button>
+    </div>
+    <div id="dbViewTeachers">
+      <button class="btn-copy-debts" style="width:100%; margin-bottom:10px;" onclick="toggleTeacherForm()">＋ Добавить препода</button>
+      <div id="teacherFormBox" class="hidden" style="background:var(--surface2); padding:10px; border-radius:12px; margin-bottom:10px;">
+        <input type="hidden" id="tEditId">
+        <div class="form-group"><label>ФИО препода</label><input type="text" id="tName" placeholder="Иванов И.И."></div>
+        <div class="form-row">
+          <div class="form-group"><label>Предмет</label><input type="text" id="tSubject" placeholder="Матан"></div>
+          <div class="form-group"><label>Аудитория</label><input type="text" id="tRoom" placeholder="732л"></div>
+        </div>
+        <div class="form-group"><label>Контакт / Приём долгов</label><textarea id="tNote" rows="2" placeholder="Почта, ТГ, пересдачи..."></textarea></div>
+        <button class="btn-primary" onclick="saveTeacher()">Сохранить препода</button>
+      </div>
+      <div id="teachersList"></div>
+    </div>
+    <div id="dbViewLinks" class="hidden">
+      <button class="btn-copy-debts" style="width:100%; margin-bottom:10px;" onclick="toggleLinkForm()">＋ Добавить ссылку</button>
+      <div id="linkFormBox" class="hidden" style="background:var(--surface2); padding:10px; border-radius:12px; margin-bottom:10px;">
+        <input type="hidden" id="lEditId">
+        <div class="form-group"><label>Название</label><input type="text" id="lTitle" placeholder="Портал МГТУ"></div>
+        <div class="form-group"><label>URL</label><input type="text" id="lUrl" placeholder="https://..."></div>
+        <div class="form-group"><label>Комментарий</label><input type="text" id="lNote" placeholder="Для чего нужна"></div>
+        <button class="btn-primary" onclick="saveLink()">Сохранить ссылку</button>
+      </div>
+      <div id="linksList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-backdrop center-modal" id="confirmModal">
+  <div class="modal">
+    <h2 id="confirmTitle" style="margin:0 0 8px 0; font-size:17px;">Подтверди</h2>
+    <p id="confirmMsg" style="margin:0; font-size:13px; color:var(--text-muted);"></p>
+    <div class="confirm-actions">
+      <button class="btn-secondary" style="margin-top:0;" onclick="closeModal('confirmModal')">Отмена</button>
+      <button class="btn-danger" style="margin-top:0;" id="confirmOkBtn">Да</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROFILE_KEY = 'bmstu_tracker_profile_v8';
+const STORAGE_KEY = 'bmstu_mt1_11_6_tracker_v1';
+const SUBJECTS_KEY = 'bmstu_tracker_subjects_v8';
+const BRS_CFG_KEY = 'bmstu_tracker_brs_cfg_v8';
+const BRS_KEY = 'bmstu_mt1_11_6_brs_v2';
+const SCHEDULE_KEY = 'bmstu_tracker_schedule_v8';
+const TIMER_KEY = 'bmstu_mt1_11_6_timer_v1';
+const CUSTOM_CHEATS_KEY = 'bmstu_mt1_11_6_cheats_v1';
+const TEACHERS_KEY = 'bmstu_mt1_11_6_teachers_v1';
+const LINKS_KEY = 'bmstu_mt1_11_6_links_v1';
+
+const TYPES = ['РК', 'Типовик', 'Лаба', 'Чертеж', 'ДЗ', 'Контроша', 'Презентация', 'Другое'];
+
+const MT1_SUBJECTS = ['Матан', 'Ангем', 'Информатика', 'Химия', 'Инжграф', 'Начерт', 'Английский язык', 'История России', 'УТП МТ13', 'Введение в спец.', 'Физкультура'];
+const MT1_BRS_MODULES = { 'Матан': 2, 'Ангем': 2, 'Информатика': 2, 'Химия': 3, 'Инжграф': 3, 'Начерт': 3, 'Английский язык': 3, 'История России': 3, 'Введение в спец.': 2, 'Физкультура': 2 };
+
+const MT1_TASKS = [
+  { id: 1, subject: 'Химия', type: 'РК', title: 'РК2', deadline: '2026-11-23', status: 'В процессе', note: 'Можно пользоваться тетрадкой' },
+  { id: 2, subject: 'Матан', type: 'РК', title: 'РК1 (пересдача)', deadline: '2026-11-24', status: 'В процессе', note: 'Главный приоритет' },
+  { id: 3, subject: 'Матан', type: 'Типовик', title: 'Типовик 1', deadline: '2026-11-24', status: 'Не начато', note: 'Сдать ко вторнику' },
+  { id: 4, subject: 'Матан', type: 'Типовик', title: 'Типовик 2', deadline: '', status: 'Не начато', note: 'Без жёсткого дедлайна' },
+  { id: 5, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 1, 2, 3 (чистовики)', deadline: '2026-11-24', status: 'В процессе', note: 'Доделать дома' },
+  { id: 6, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 4, 5, 6 (черновики)', deadline: '2026-11-24', status: 'Не начато', note: 'На проверку во вторник' },
+  { id: 7, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 4, 5, 6 (чистовики)', deadline: '', status: 'Не начато', note: 'После проверки черновиков' },
+  { id: 8, subject: 'Начерт', type: 'ДЗ', title: 'ДЗ 2 и ДЗ 3', deadline: '2026-11-25', status: 'Не начато', note: 'Сдача в среду' },
+  { id: 9, subject: 'Начерт', type: 'ДЗ', title: 'ДЗ 4', deadline: '', status: 'Не начато', note: 'После ДЗ 2 и 3' },
+  { id: 10, subject: 'Английский язык', type: 'Презентация', title: 'Презентация', deadline: '2026-11-26', status: 'Не начато', note: 'Четверг (12:25)' },
+  { id: 11, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Массивы', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
+  { id: 12, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Калькулятор', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
+  { id: 13, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Банки', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
+  { id: 14, subject: 'Информатика', type: 'Лаба', title: 'Лаба: DnD', deadline: '', status: 'Не начато', note: 'Текущая лаба' },
+  { id: 15, subject: 'Ангем', type: 'РК', title: 'РК1 (пересдача)', deadline: '', status: 'Не начато', note: 'Уточнить дату' },
+  { id: 16, subject: 'Ангем', type: 'Типовик', title: 'Типовик 1', deadline: '', status: 'Не начато', note: 'Уточнить дедлайн' }
+];
+
+const MT1_TEACHERS = [
+  { id: 1, name: 'Зорина И.Г.', subject: 'Матан (сем) / Ангем (лек)', room: '732л / 744л', note: '' },
+  { id: 2, name: 'Винокуров Д.Л.', subject: 'Матан (лекция)', room: '212л', note: '' },
+  { id: 3, name: 'Егорова С.Н.', subject: 'Ангем (семинар)', room: '919л', note: '' },
+  { id: 4, name: 'Евтушенко Е.Р.', subject: 'Информатика (сем/лабы)', room: '917л / 225л', note: 'Приём просроченных лаб' },
+  { id: 5, name: 'Толпинская Н.Б.', subject: 'Информатика (лекция)', room: '744л', note: '' },
+  { id: 6, name: 'Пеганов М.Г.', subject: 'Инжграф', room: '1141л / 1139л', note: '' },
+  { id: 7, name: 'Клевцова К.С.', subject: 'Начерт (семинар)', room: '1139л / 1141л', note: '' },
+  { id: 8, name: 'Гузненков В.Н.', subject: 'Начерт (лекция)', room: '212л', note: '' },
+  { id: 9, name: 'Кузин А.В.', subject: 'Химия (лабы)', room: '329 / 246', note: '' },
+  { id: 10, name: 'Болдырев В.С.', subject: 'Химия (лекция)', room: '327.1', note: '' },
+  { id: 11, name: 'Маслова А.А.', subject: 'История России (сем)', room: '717л', note: '' },
+  { id: 12, name: 'Руднев С.К.', subject: 'Введение в спец.', room: '732л', note: '' }
+];
+
+const DEFAULT_LINKS = [
+  { id: 1, title: 'Электронный университет МГТУ (ЛК)', url: 'https://lks.bmstu.ru', note: 'Баллы, расписание, зачётка' },
+  { id: 2, title: 'Desmos (графики для матана)', url: 'https://www.desmos.com/calculator', note: 'Проверка точек разрыва и асимптот' },
+  { id: 3, title: 'WolframAlpha', url: 'https://www.wolframalpha.com', note: 'Проверка пределов, матриц и ангема' },
+  { id: 4, title: 'ГОСТы ЕСКД (Инжграф)', url: 'https://docs.cntd.ru', note: 'Рамки, шрифты, виды и разрезы' }
+];
+
+const MT1_SCHEDULE = {
+  chisl: [
+    { day: 'Понедельник', lessons: [{ time: '08:30–10:00', name: 'УТП МТ13', meta: 'Спец. занятие' }, { time: '10:10–11:40', name: 'УТП МТ13', meta: 'Спец. занятие' }] },
+    { day: 'Вторник', lessons: [{ time: '09:50–11:20', name: 'Физическая культура', meta: 'Семинар · каф. ФВ' }, { time: '14:05–15:35', name: 'Аналитическая геометрия', meta: 'Лекция · 744л · Зорина И.Г.' }, { time: '15:55–17:25', name: 'Информатика', meta: 'Лекция · 744л · Толпинская Н.Б.' }, { time: '17:35–19:05', name: 'Инженерная и комп. графика', meta: 'Семинар · 1141л/1139л · Пеганов М.Г.' }] },
+    { day: 'Среда', lessons: [{ time: '11:50–13:20', name: 'Аналитическая геометрия', meta: 'Семинар · 919л · Егорова С.Н.' }, { time: '14:05–15:35', name: 'Начертательная геометрия', meta: 'Семинар · 1139л/1141л · Клевцова К.С.' }, { time: '15:55–17:25', name: 'Математический анализ', meta: 'Семинар · 732л · Зорина И.Г.' }] },
+    { day: 'Четверг', lessons: [{ time: '08:30–10:00', name: 'Начертательная геометрия', meta: 'Лекция · 212л · Гузненков В.Н.' }, { time: '10:10–11:40', name: 'Математический анализ', meta: 'Лекция · 212л · Винокуров Д.Л.' }, { time: '12:25–13:55', name: 'Иностранный язык', meta: 'Семинар · каф. Л3' }, { time: '14:30–16:00', name: 'Физическая культура', meta: 'Семинар · каф. ФВ' }] },
+    { day: 'Пятница', lessons: [{ time: '10:10–11:40', name: 'Химия', meta: 'Лаб. работа · 329/246 · Кузин А.В.' }, { time: '11:50–13:20', name: 'Химия', meta: 'Лекция · 327.1 · Болдырев В.С.' }] },
+    { day: 'Суббота', lessons: [{ time: '11:50–13:20', name: 'История России', meta: 'Семинар · 717л · Маслова А.А.' }, { time: '14:05–15:35', name: 'Информатика', meta: 'Семинар · 917л · Евтушенко Е.Р.' }, { time: '15:55–17:25', name: 'Информатика', meta: 'Лаб. работа · 225л · Евтушенко Е.Р.' }] }
+  ],
+  znam: [
+    { day: 'Понедельник', lessons: [{ time: '08:30–10:00', name: 'УТП МТ13', meta: 'Спец. занятие' }, { time: '10:10–11:40', name: 'УТП МТ13', meta: 'Спец. занятие' }] },
+    { day: 'Вторник', lessons: [{ time: '09:50–11:20', name: 'Физическая культура', meta: 'Семинар · каф. ФВ' }, { time: '11:50–13:20', name: 'Введение в специальность', meta: 'Лекция · 732л · Руднев С.К.' }, { time: '14:05–15:35', name: 'Аналитическая геометрия', meta: 'Лекция · 744л · Зорина И.Г.' }, { time: '15:55–17:25', name: 'История России', meta: 'Лекция · 744л · Павлов С.Б.' }, { time: '17:35–19:05', name: 'Инженерная и комп. графика', meta: 'Семинар · 1141л/1139л · Пеганов М.Г.' }] },
+    { day: 'Среда', lessons: [{ time: '11:50–13:20', name: 'Аналитическая геометрия', meta: 'Семинар · 919л · Егорова С.Н.' }, { time: '14:05–15:35', name: 'Начертательная геометрия', meta: 'Семинар · 1139л/1141л · Клевцова К.С.' }, { time: '15:55–17:25', name: 'Математический анализ', meta: 'Семинар · 732л · Зорина И.Г.' }, { time: '17:35–19:05', name: 'Математический анализ', meta: 'Семинар · 917л · Зорина И.Г.' }] },
+    { day: 'Четверг', lessons: [{ time: '08:30–10:00', name: 'Начертательная геометрия', meta: 'Лекция · 212л · Гузненков В.Н.' }, { time: '10:10–11:40', name: 'Математический анализ', meta: 'Лекция · 212л · Винокуров Д.Л.' }, { time: '12:25–13:55', name: 'Иностранный язык', meta: 'Семинар · каф. Л3' }, { time: '14:30–16:00', name: 'Физическая культура', meta: 'Семинар · каф. ФВ' }] },
+    { day: 'Пятница', lessons: [{ time: '10:10–11:40', name: 'Химия', meta: 'Лаб. работа · 329/246 · Кузин А.В.' }, { time: '11:50–13:20', name: 'Химия', meta: 'Лекция · 327.1 · Болдырев В.С.' }] },
+    { day: 'Суббота', lessons: [{ time: '11:50–13:20', name: 'История России', meta: 'Семинар · 717л · Маслова А.А.' }, { time: '14:05–15:35', name: 'Информатика', meta: 'Семинар · 917л · Евтушенко Е.Р.' }, { time: '15:55–17:25', name: 'Информатика', meta: 'Лаб. работа · 225л · Евтушенко Е.Р.' }] }
+  ]
+};
+
+const CHEAT_SHEETS = [
+  { subject: 'Матан', title: 'Таблица эквивалентных БМФ (t → 0)', tags: 'пределы эквивалентности синус косинус логарифм рк1', html: `<div class="formula-row">sin(t)~t | tg(t)~t | arcsin(t)~t | arctg(t)~t</div><div class="formula-row">1-cos(t) ~ t²/2 | ln(1+t) ~ t | e^t-1 ~ t | a^t-1 ~ t·ln(a)</div><div class="formula-row">(1+t)^α - 1 ~ α·t</div><b>Важно:</b> менять ТОЛЬКО в произведениях и дробях!` },
+  { subject: 'Матан', title: '5 методов раскрытия пределов', tags: 'неопределенность бесконечность второй замечательный сопряженное рк1', html: `<div class="formula-row">∞/∞ → делим на старшую степень x</div><div class="formula-row">∞-∞ (корни) → домножаем на сопряжённое</div><div class="formula-row">0/0 (многочлены) → раскладываем и сокращаем</div><div class="formula-row">0/0 (sin, ln, e^x) → таблица эквивалентностей</div><div class="formula-row">1^∞ → lim u^v = e^( lim (u - 1)·v )</div>` },
+  { subject: 'Матан', title: 'Точки разрыва функции', tags: 'разрыв первого второго рода скачок устранимый асимптота модуль рк1', html: `Считаем A = lim(x→x₀-) и B = lim(x→x₀+). <b>Ловушка:</b> √(u²) = |u|!<div class="formula-row">1-й род (устранимый): A = B (конечны)</div><div class="formula-row">1-й род (скачок): A ≠ B (конечны), скачок = |B - A|</div><div class="formula-row">2-й род: хотя бы один предел равен ±∞</div>` },
+  { subject: 'Ангем', title: 'Векторы: скалярное, векторное, смешанное', tags: 'вектор площадь объем перпендикулярность компланарность', html: `<div class="formula-row">a·b = |a||b|cosφ = x₁x₂+y₁y₂+z₁z₂ (a⊥b ⇔ a·b=0)</div><div class="formula-row">|[a×b]| = S_пар (S_треуг = ½|[a×b]|)</div><div class="formula-row">|(a,b,c)| = V_пар (=0 ⇒ компланарны)</div>` },
+  { subject: 'УТП МТ13', title: 'Прокатка и стан ДУО-130', tags: 'прокатка обжатие уширение вытяжка захват дуо-130', html: `<div class="formula-row">ε_H = (H₀-Hᵢ)/H₀·100% | ε_B = (Bᵢ-B₀)/B₀·100% | μ = F₀/Fᵢ = Lᵢ/L₀</div><div class="formula-row">Захват: f ≥ tg(α) (горячая прокатка — легче)</div><b>ДУО-130:</b> 1-двигатель, 2-редуктор, 3-муфта, 4-шестеренная клеть, 5-шпиндели, 6-валки, 7-станина, 8-винт.` },
+  { subject: 'Химия', title: 'Термодинамика и кинетика', tags: 'гиббс энтальпия энтропия скорость ван-гофф аррениус', html: `<div class="formula-row">ΔG = ΔH - T·ΔS (ΔG &lt; 0 ⇒ самопроизвольно)</div><div class="formula-row">Вант-Гофф: v₂/v₁ = γ^((T₂-T₁)/10) | Аррениус: k = A·e^(-Eₐ/RT)</div>` }
+];
+
+let profile = null, subjects = [], brsModules = {}, brsData = {}, scheduleData = { chisl: [], znam: [] };
+let tasks = [], timerStats = { date: '', minutes: 0, sessions: 0 }, customCheats = [], teachers = [], links = [];
+let quickFilter = 'all', weekType = 'chisl', detectedWeekInfo = { weekNum: 13, type: 'chisl' };
+let cheatFilter = 'ALL', openChecklists = {}, doneCollapsed = true, activeDbTab = 'teachers';
+let toastTimeout = null, confirmCallback = null, pendingScanImages = [];
+let timerMode = 'hard', timerTotalSec = 45 * 60, timerLeftSec = 45 * 60, timerEndTime = null, timerInterval = null;
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function haptic(type = 'light') {
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || !tg.HapticFeedback) return;
+    if (['success', 'warning', 'error'].includes(type)) tg.HapticFeedback.notificationOccurred(type);
+    else tg.HapticFeedback.impactOccurred(type);
+  } catch (e) {}
+}
+function showToast(msg, variant = '') {
+  const box = document.getElementById('toastBox');
+  box.textContent = msg;
+  box.className = 'toast show' + (variant ? ' ' + variant : '');
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => box.classList.remove('show'), 2500);
+}
+function showConfirm(title, msg, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCallback = onOk;
+  document.getElementById('confirmOkBtn').onclick = () => {
+    closeModal('confirmModal');
+    if (typeof confirmCallback === 'function') confirmCallback();
+  };
+  document.getElementById('confirmModal').classList.add('open');
+  haptic('warning');
+}
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+function copyTextSafe(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-9999px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok = document.execCommand('copy'); document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+function encodeUtf8B64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function decodeUtf8B64(b64) {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+const saveProfile = () => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) {} };
+const saveSubjects = () => { try { localStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects)); } catch (e) {} };
+const saveBrsCfg = () => { try { localStorage.setItem(BRS_CFG_KEY, JSON.stringify(brsModules)); } catch (e) {} };
+const saveBrs = () => { try { localStorage.setItem(BRS_KEY, JSON.stringify(brsData)); } catch (e) {} };
+const saveSchedule = () => { try { localStorage.setItem(SCHEDULE_KEY, JSON.stringify(scheduleData)); } catch (e) {} };
+const saveTasks = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {} };
+const saveTimerStats = () => { try { localStorage.setItem(TIMER_KEY, JSON.stringify(timerStats)); } catch (e) {} };
+const saveCustomCheats = () => { try { localStorage.setItem(CUSTOM_CHEATS_KEY, JSON.stringify(customCheats)); } catch (e) {} };
+const saveTeachers = () => { try { localStorage.setItem(TEACHERS_KEY, JSON.stringify(teachers)); } catch (e) {} };
+const saveLinks = () => { try { localStorage.setItem(LINKS_KEY, JSON.stringify(links)); } catch (e) {} };
+
+function ensureBrsIntegrity() {
+  Object.keys(brsModules).forEach(s => {
+    const cnt = brsModules[s] || 2;
+    if (!Array.isArray(brsData[s]) || brsData[s].length !== cnt) {
+      const prev = Array.isArray(brsData[s]) ? brsData[s] : [];
+      brsData[s] = Array.from({ length: cnt }, (_, i) => Number(prev[i]) || 0);
+    }
+  });
+}
+
+function loadAllData() {
+  try { const r = localStorage.getItem(PROFILE_KEY); if (r) profile = JSON.parse(r); } catch (e) {}
+  if (!profile && localStorage.getItem(STORAGE_KEY)) {
+    profile = { group: 'МТ1-11/6', preset: 'mt1' };
+    saveProfile();
+  }
+  if (!profile) {
+    subjects = ['Матан', 'Информатика', 'Английский язык'];
+    brsModules = { 'Матан': 2, 'Информатика': 2, 'Английский язык': 3 };
+    brsData = {}; scheduleData = { chisl: [], znam: [] }; tasks = []; teachers = [];
+    links = JSON.parse(JSON.stringify(DEFAULT_LINKS));
+    ensureBrsIntegrity();
+    return false;
+  }
+  try { subjects = JSON.parse(localStorage.getItem(SUBJECTS_KEY)) || JSON.parse(JSON.stringify(MT1_SUBJECTS)); } catch (e) { subjects = JSON.parse(JSON.stringify(MT1_SUBJECTS)); }
+  try { brsModules = JSON.parse(localStorage.getItem(BRS_CFG_KEY)) || JSON.parse(JSON.stringify(MT1_BRS_MODULES)); } catch (e) { brsModules = JSON.parse(JSON.stringify(MT1_BRS_MODULES)); }
+  try { brsData = JSON.parse(localStorage.getItem(BRS_KEY)) || {}; } catch (e) { brsData = {}; }
+  ensureBrsIntegrity();
+  try { scheduleData = JSON.parse(localStorage.getItem(SCHEDULE_KEY)) || JSON.parse(JSON.stringify(MT1_SCHEDULE)); } catch (e) { scheduleData = JSON.parse(JSON.stringify(MT1_SCHEDULE)); }
+  try { const r = localStorage.getItem(STORAGE_KEY); tasks = r ? JSON.parse(r) : (profile.preset === 'mt1' ? JSON.parse(JSON.stringify(MT1_TASKS)) : []); } catch (e) { tasks = []; }
+  try { const r = localStorage.getItem(TIMER_KEY); if (r) timerStats = JSON.parse(r); } catch (e) {}
+  if (timerStats.date !== getTodayKey()) timerStats = { date: getTodayKey(), minutes: 0, sessions: 0 };
+  try { customCheats = JSON.parse(localStorage.getItem(CUSTOM_CHEATS_KEY)) || []; } catch (e) { customCheats = []; }
+  try { const r = localStorage.getItem(TEACHERS_KEY); teachers = r ? JSON.parse(r) : (profile.preset === 'mt1' ? JSON.parse(JSON.stringify(MT1_TEACHERS)) : []); } catch (e) { teachers = []; }
+  try { links = JSON.parse(localStorage.getItem(LINKS_KEY)) || JSON.parse(JSON.stringify(DEFAULT_LINKS)); } catch (e) { links = JSON.parse(JSON.stringify(DEFAULT_LINKS)); }
+  return true;
+}
+
+function finishOnboarding(mode) {
+  if (mode === 'mt1') {
+    profile = { group: 'МТ1-11/6', preset: 'mt1' };
+    subjects = JSON.parse(JSON.stringify(MT1_SUBJECTS));
+    brsModules = JSON.parse(JSON.stringify(MT1_BRS_MODULES));
+    brsData = {}; ensureBrsIntegrity();
+    scheduleData = JSON.parse(JSON.stringify(MT1_SCHEDULE));
+    tasks = JSON.parse(JSON.stringify(MT1_TASKS));
+    teachers = JSON.parse(JSON.stringify(MT1_TEACHERS));
+    links = JSON.parse(JSON.stringify(DEFAULT_LINKS));
+  } else {
+    const grp = (document.getElementById('onbGroupInput').value || '').trim() || 'Моя группа';
+    profile = { group: grp, preset: 'custom' };
+    subjects = ['Матан', 'Физика', 'Информатика', 'Английский язык'];
+    brsModules = { 'Матан': 2, 'Физика': 2, 'Информатика': 2, 'Английский язык': 3 };
+    brsData = {}; ensureBrsIntegrity();
+    scheduleData = { chisl: [], znam: [] }; tasks = []; teachers = [];
+    links = JSON.parse(JSON.stringify(DEFAULT_LINKS));
+  }
+  saveProfile(); saveSubjects(); saveBrsCfg(); saveBrs(); saveSchedule(); saveTasks(); saveTeachers(); saveLinks();
+  closeModal('onboardingModal'); updateHeaderGroup(); populateSelects(); renderTasks(); renderBrs(); renderSchedule();
+  haptic('success');
+  if (mode === 'custom') { switchView('schedule'); showToast('Загрузи скрины расписания или код группы!', 'ok'); }
+  else showToast('База МТ1-11/6 загружена!', 'ok');
+}
+
+function updateHeaderGroup() {
+  document.getElementById('headerGroupTitle').textContent = `МГТУ · ${(profile && profile.group) || 'Трекер'}`;
+}
+
+/* AI SCANNER */
+function openScanModal() {
+  pendingScanImages = [];
+  document.getElementById('scanFileInput').value = '';
+  document.getElementById('scanThumbs').innerHTML = '';
+  document.getElementById('scanDropLabel').textContent = 'Нажми, чтобы выбрать скриншоты';
+  document.getElementById('scanStartBtn').disabled = true;
+  document.getElementById('scanStartBtn').innerHTML = '✨ Распознать расписание';
+  document.getElementById('scanModal').classList.add('open');
+  haptic('light');
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height, maxW = 1280;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = reject; img.src = e.target.result;
+    };
+    reader.onerror = reject; reader.readAsDataURL(file);
+  });
+}
+
+async function handleScanFiles(fileList) {
+  const files = Array.from(fileList || []).slice(0, 6);
+  if (!files.length) return;
+  document.getElementById('scanDropLabel').textContent = 'Сжимаем фотки...';
+  pendingScanImages = [];
+  const thumbsEl = document.getElementById('scanThumbs');
+  thumbsEl.innerHTML = '';
+  for (const f of files) {
+    try {
+      const b64 = await compressImage(f);
+      pendingScanImages.push(b64);
+      const im = document.createElement('img');
+      im.src = b64; im.className = 'scan-thumb';
+      thumbsEl.appendChild(im);
+    } catch (e) {}
+  }
+  document.getElementById('scanDropLabel').textContent = `Выбрано фоток: ${pendingScanImages.length}`;
+  document.getElementById('scanStartBtn').disabled = pendingScanImages.length === 0;
+}
+
+async function runAiScan() {
+  if (!pendingScanImages.length) return;
+  const btn = document.getElementById('scanStartBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Нейросеть читает пары (5–10 сек)...';
+  try {
+    const weekHint = document.getElementById('scanWeekHint').value;
+    const res = await fetch('/.netlify/functions/parse-schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images: pendingScanImages, weekHint })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+
+    if (Array.isArray(data.chisl) && data.chisl.length) scheduleData.chisl = data.chisl;
+    if (Array.isArray(data.znam) && data.znam.length) scheduleData.znam = data.znam;
+    if (weekHint.includes('Одинаковое') && scheduleData.chisl.length && !scheduleData.znam.length) {
+      scheduleData.znam = JSON.parse(JSON.stringify(scheduleData.chisl));
+    }
+    saveSchedule();
+
+    if (data.group && (!profile.group || profile.group === 'Моя группа')) {
+      profile.group = data.group; saveProfile(); updateHeaderGroup();
+    }
+    if (Array.isArray(data.subjects) && data.subjects.length) {
+      data.subjects.forEach(s => {
+        const clean = String(s || '').trim();
+        if (!clean) return;
+        if (!subjects.includes(clean)) subjects.push(clean);
+        if (!brsModules[clean]) brsModules[clean] = 2;
+      });
+      ensureBrsIntegrity(); saveSubjects(); saveBrsCfg(); saveBrs(); populateSelects();
+    }
+    if (Array.isArray(data.teachers) && data.teachers.length) {
+      let maxId = teachers.reduce((m, x) => Math.max(m, x.id || 0), 0);
+      data.teachers.forEach(t => {
+        const name = String(t.name || '').trim();
+        if (name && !teachers.some(x => x.name.toLowerCase() === name.toLowerCase())) {
+          teachers.push({ id: ++maxId, name, subject: t.subject || '', room: t.room || '', note: t.note || '' });
+        }
+      });
+      saveTeachers();
+    }
+    closeModal('scanModal'); renderSchedule(); renderBrs(); haptic('success');
+    showToast('Расписание и предметы распознаны! 🔥', 'ok');
+  } catch (err) {
+    haptic('error');
+    const msg = err.message.includes('Failed to fetch') || err.message.includes('Unexpected token')
+      ? 'ИИ-сканер работает только после деплоя на Netlify' : err.message;
+    showToast(msg, 'danger');
+    btn.disabled = false; btn.innerHTML = '✨ Распознать расписание';
+  }
+}
+
+/* GROUP SHARE */
+function openGroupShareModal() {
+  document.getElementById('groupCodeInput').value = '';
+  document.getElementById('groupShareModal').classList.add('open');
+  haptic('light');
+}
+function copyGroupCode() {
+  try {
+    const code = 'BMSTU1:' + encodeUtf8B64(JSON.stringify({ g: (profile && profile.group) || 'МГТУ', s: scheduleData, u: subjects, b: brsModules, t: teachers }));
+    const ok = copyTextSafe(code);
+    haptic(ok ? 'success' : 'error');
+    if (ok) showToast('Код группы скопирован! Кидай в беседу 👥', 'ok');
+    else { document.getElementById('groupCodeInput').value = code; showToast('Скопируй код из поля ниже'); }
+  } catch (e) { showToast('Ошибка генерации кода', 'danger'); }
+}
+function importGroupCode() {
+  const raw = (document.getElementById('groupCodeInput').value || '').trim();
+  if (!raw.startsWith('BMSTU1:')) { showToast('Код должен начинаться с BMSTU1:', 'danger'); haptic('error'); return; }
+  try {
+    const pack = JSON.parse(decodeUtf8B64(raw.slice(7)));
+    if (pack.g) { profile = { ...(profile || {}), group: pack.g }; saveProfile(); updateHeaderGroup(); }
+    if (pack.s) { scheduleData = pack.s; saveSchedule(); }
+    if (Array.isArray(pack.u) && pack.u.length) { subjects = pack.u; saveSubjects(); }
+    if (pack.b) { brsModules = pack.b; ensureBrsIntegrity(); saveBrsCfg(); saveBrs(); }
+    if (Array.isArray(pack.t)) { teachers = pack.t; saveTeachers(); }
+    populateSelects(); renderSchedule(); renderBrs(); closeModal('groupShareModal'); haptic('success');
+    showToast(`Расписание группы ${profile.group} загружено! 🔥`, 'ok');
+  } catch (e) { haptic('error'); showToast('Битый код группы', 'danger'); }
+}
+
+/* NAVIGATION */
+function switchView(view) {
+  ['tasks', 'brs', 'schedule', 'timer', 'cheats'].forEach(v => {
+    const cap = v.charAt(0).toUpperCase() + v.slice(1);
+    document.getElementById('view' + cap).classList.toggle('hidden', v !== view);
+    document.getElementById('nav' + cap).classList.toggle('active', v === view);
+  });
+  document.getElementById('fabAdd').classList.toggle('hidden', view !== 'tasks');
+  haptic('light');
+  if (view === 'brs') renderBrs();
+  if (view === 'schedule') renderSchedule();
+  if (view === 'timer') { populateTimerTasks(); renderTimerStats(); }
+  if (view === 'cheats') renderCheats();
+}
+
+/* TASKS */
+function populateSelects() {
+  const fSubj = document.getElementById('fSubject'), fltSubj = document.getElementById('filterSubject'), cSubj = document.getElementById('cSubject');
+  const fType = document.getElementById('fType'), fltType = document.getElementById('filterType');
+  const prevFlt = fltSubj.value;
+  fSubj.innerHTML = ''; fltSubj.innerHTML = '<option value="ALL">Все предметы</option>'; cSubj.innerHTML = '';
+  subjects.forEach(s => { fSubj.add(new Option(s, s)); fltSubj.add(new Option(s, s)); cSubj.add(new Option(s, s)); });
+  if (prevFlt && (prevFlt === 'ALL' || subjects.includes(prevFlt))) fltSubj.value = prevFlt;
+  if (!fType.options.length) TYPES.forEach(t => { fType.add(new Option(t, t)); fltType.add(new Option(t, t)); });
+}
+function getDaysDiff(dateStr) {
+  if (!dateStr) return null;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), p = dateStr.split('-');
+  if (p.length !== 3) return null;
+  return Math.round((new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])) - today) / 86400000);
+}
+function isHot(t) {
+  if (t.status === 'Сдано') return false;
+  if (t.status === 'Просрочено') return true;
+  const d = getDaysDiff(t.deadline); return d !== null && d <= 3;
+}
+function deadlineBadge(t) {
+  if (t.status === 'Сдано') return { text: '✅ Сдано', cls: 'badge-ok' };
+  const d = getDaysDiff(t.deadline);
+  if (d === null) return t.status === 'Просрочено' ? { text: '🔥 Просрочено', cls: 'badge-danger' } : { text: 'Без даты', cls: '' };
+  if (d < 0) return { text: `🔥 Просрочено (${Math.abs(d)} дн.)`, cls: 'badge-danger' };
+  if (d === 0) return { text: '🔥 Сегодня!', cls: 'badge-danger' };
+  if (d === 1) return { text: '🔥 Завтра!', cls: 'badge-danger' };
+  if (d <= 3) return { text: `⚠️ Через ${d} дн.`, cls: 'badge-warn' };
+  return { text: `Через ${d} дн.`, cls: '' };
+}
+function updateStats() {
+  const total = tasks.length, done = tasks.filter(t => t.status === 'Сдано').length, hot = tasks.filter(isHot).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('stTotal').textContent = total;
+  document.getElementById('stLeft').textContent = total - done;
+  document.getElementById('stHot').textContent = hot;
+  document.getElementById('stDone').textContent = done;
+  document.getElementById('progressText').textContent = `${pct}% (${done} / ${total})`;
+  document.getElementById('progressFill').style.width = `${pct}%`;
+}
+function setQuickFilter(qf) {
+  quickFilter = qf;
+  document.querySelectorAll('.pill[data-qf]').forEach(el => el.classList.toggle('active', el.dataset.qf === qf));
+  haptic('light'); renderTasks();
+}
+function copyDebtsText() {
+  const active = tasks.filter(t => t.status !== 'Сдано');
+  if (!active.length) { showToast('Все долги закрыты!', 'ok'); return; }
+  active.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  const lines = [`📋 Мои долги (${(profile && profile.group) || 'МГТУ'}):`, ''];
+  active.forEach((t, i) => {
+    const dt = t.deadline ? ` (до ${t.deadline.split('-').reverse().join('.')})` : ' (без даты)';
+    lines.push(`${i + 1}. ${isHot(t) ? '🔥' : '⏳'} [${t.subject}] ${t.title}${dt} — ${t.status}`);
+  });
+  const ok = copyTextSafe(lines.join('\n'));
+  haptic(ok ? 'success' : 'error');
+  showToast(ok ? `Скопировано ${active.length} долгов!` : 'Ошибка копирования', ok ? 'ok' : 'danger');
+}
+function exportTaskToICS(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t || !t.deadline) { showToast('Сначала укажи дату дедлайна!', 'danger'); haptic('error'); return; }
+  const cleanDate = t.deadline.replace(/-/g, ''), p = t.deadline.split('-').map(Number);
+  const nd = new Date(p[0], p[1] - 1, p[2] + 1);
+  const endDate = `${nd.getFullYear()}${String(nd.getMonth() + 1).padStart(2, '0')}${String(nd.getDate()).padStart(2, '0')}`;
+  const summary = `[${t.subject}] ${t.title} (${t.type})`;
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BMSTU Tracker//RU','BEGIN:VEVENT',`UID:bmstu-${t.id}-${cleanDate}@app`,`DTSTART;VALUE=DATE:${cleanDate}`,`DTEND;VALUE=DATE:${endDate}`,`SUMMARY:${summary}`,`DESCRIPTION:${(t.note || '').replace(/\n/g, '\\n')}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:Завтра дедлайн: ${summary}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  try {
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `deadline_${t.id}.ics`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000); haptic('success'); showToast('Файл .ics создан!', 'ok');
+  } catch (e) { showToast('Ошибка экспорта .ics', 'danger'); }
+}
+function toggleDoneCollapse() { doneCollapsed = !doneCollapsed; haptic('light'); renderTasks(); }
+function toggleChecklistUI(id) { openChecklists[id] = !openChecklists[id]; haptic('light'); renderTasks(); }
+function addSubItem(id) {
+  const inp = document.getElementById(`subInp_${id}`), val = inp?.value.trim();
+  const t = tasks.find(x => x.id === id);
+  if (!val || !t) return;
+  if (!t.subtasks) t.subtasks = [];
+  t.subtasks.push({ text: val, done: false }); saveTasks(); renderTasks();
+}
+function toggleSubItem(id, idx) {
+  const t = tasks.find(x => x.id === id);
+  if (!t?.subtasks?.[idx]) return;
+  t.subtasks[idx].done = !t.subtasks[idx].done; haptic('light'); saveTasks(); renderTasks();
+}
+function deleteSubItem(id, idx) {
+  const t = tasks.find(x => x.id === id);
+  if (!t?.subtasks) return;
+  t.subtasks.splice(idx, 1); saveTasks(); renderTasks();
+}
+function renderCard(t) {
+  const dBadge = deadlineBadge(t), diff = getDaysDiff(t.deadline);
+  let cls = 'task-card';
+  if (t.status === 'Сдано') cls += ' done';
+  else if (t.status === 'Просрочено' || (diff !== null && diff <= 1)) cls += ' urgent';
+  else if (diff !== null && diff <= 3) cls += ' soon';
+  const sub = t.subtasks || [], subDone = sub.filter(s => s.done).length, isOpen = !!openChecklists[t.id];
+  const checkHtml = (sub.length || isOpen) ? `
+    <div class="checklist-wrap">
+      <button class="checklist-toggle" onclick="toggleChecklistUI(${t.id})">${isOpen ? '▼' : '▶'} Чек-лист (${subDone}/${sub.length})</button>
+      ${isOpen ? `<div class="checklist-box">${sub.map((st, i) => `<div class="check-item ${st.done ? 'done-item' : ''}"><input type="checkbox" ${st.done ? 'checked' : ''} onchange="toggleSubItem(${t.id},${i})"><span style="flex:1;">${escapeHtml(st.text)}</span><span style="cursor:pointer;color:var(--text-muted);font-size:11px;padding:2px 6px;" onclick="deleteSubItem(${t.id},${i})">✕</span></div>`).join('')}<div class="check-add-row"><input type="text" id="subInp_${t.id}" class="mini-input" placeholder="Подпункт..." onkeydown="if(event.key==='Enter') addSubItem(${t.id})"><button class="check-mini-add-btn" onclick="addSubItem(${t.id})">＋</button></div></div>` : ''}
+    </div>` : `<div class="checklist-wrap" style="padding-top:4px;"><button class="checklist-toggle" onclick="toggleChecklistUI(${t.id})">＋ Чек-лист</button></div>`;
+  return `
+    <div class="${cls}">
+      <div class="task-top">
+        <button class="check-btn" onclick="toggleDone(${t.id})">${t.status === 'Сдано' ? '✓' : ''}</button>
+        <div class="task-main">
+          <div class="task-badges">
+            <span class="badge badge-subj">${escapeHtml(t.subject)}</span>
+            <span class="badge badge-type">${escapeHtml(t.type)}</span>
+            <span class="badge ${dBadge.cls}">${dBadge.text}</span>
+            ${t.timeSpent ? `<span class="badge badge-time">⏱ ${t.timeSpent} мин</span>` : ''}
+          </div>
+          <div class="task-title">${escapeHtml(t.title)}</div>
+          ${t.note ? `<div class="task-note">${escapeHtml(t.note)}</div>` : ''}
+          ${checkHtml}
+        </div>
+      </div>
+      <div class="task-controls">
+        <input type="date" class="mini-input" value="${escapeHtml(t.deadline)}" onchange="updateField(${t.id},'deadline',this.value)">
+        <select class="mini-input" onchange="updateField(${t.id},'status',this.value)">
+          ${['Не начато', 'В процессе', 'Просрочено', 'Сдано'].map(st => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select>
+        <button class="icon-act" onclick="exportTaskToICS(${t.id})" style="${t.deadline ? '' : 'opacity:0.38;'}">🔔</button>
+        <button class="icon-act" onclick="openTaskModal(${t.id})">✏️</button>
+        <button class="icon-act del" onclick="deleteTask(${t.id})">🗑</button>
+      </div>
+    </div>`;
+}
+function renderTasks() {
+  updateStats();
+  const sf = document.getElementById('filterSubject').value, tf = document.getElementById('filterType').value;
+  const q = (document.getElementById('taskSearch').value || '').trim().toLowerCase();
+  let filtered = tasks.filter(t => {
+    if (sf !== 'ALL' && t.subject !== sf) return false;
+    if (tf !== 'ALL' && t.type !== tf) return false;
+    if (quickFilter === 'hot' && !isHot(t)) return false;
+    if (quickFilter === 'active' && t.status === 'Сдано') return false;
+    if (quickFilter === 'done' && t.status !== 'Сдано') return false;
+    if (q && !`${t.subject} ${t.type} ${t.title} ${t.note || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const list = document.getElementById('taskList');
+  if (!filtered.length) { list.innerHTML = `<div class="empty-state">Задач пока нет. Нажми «＋ Долг» справа внизу!</div>`; return; }
+  const sortFn = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999');
+  if (quickFilter === 'hot' || quickFilter === 'done') { list.innerHTML = filtered.sort(sortFn).map(renderCard).join(''); return; }
+  const g = { hot: [], week: [], later: [], done: [] };
+  filtered.forEach(t => {
+    if (t.status === 'Сдано') g.done.push(t);
+    else if (isHot(t)) g.hot.push(t);
+    else { const d = getDaysDiff(t.deadline); if (d !== null && d <= 7) g.week.push(t); else g.later.push(t); }
+  });
+  Object.values(g).forEach(arr => arr.sort(sortFn));
+  let html = '';
+  if (g.hot.length) html += `<div class="section-header danger"><span>🔥 Горят и просрочены</span><span class="section-count">${g.hot.length}</span></div>` + g.hot.map(renderCard).join('');
+  if (g.week.length) html += `<div class="section-header warn"><span>⏳ До конца недели</span><span class="section-count">${g.week.length}</span></div>` + g.week.map(renderCard).join('');
+  if (g.later.length) html += `<div class="section-header info"><span>📅 В планах / без даты</span><span class="section-count">${g.later.length}</span></div>` + g.later.map(renderCard).join('');
+  if (g.done.length) {
+    html += `<div class="section-header done collapsible" onclick="toggleDoneCollapse()"><span>${doneCollapsed ? '▶' : '▼'} ✅ Закрытые долги</span><span class="section-count">${g.done.length}</span></div>`;
+    if (!doneCollapsed) html += g.done.map(renderCard).join('');
+  }
+  list.innerHTML = html;
+}
+function toggleDone(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  t.status = t.status === 'Сдано' ? 'В процессе' : 'Сдано';
+  haptic(t.status === 'Сдано' ? 'success' : 'light'); saveTasks(); renderTasks();
+  if (t.status === 'Сдано') showToast('Красава! Долг закрыт ✅', 'ok');
+}
+function updateField(id, f, v) { const t = tasks.find(x => x.id === id); if (t) { t[f] = v; saveTasks(); renderTasks(); } }
+function deleteTask(id) { showConfirm('Удалить задачу?', 'Исчезнет из списка долгов.', () => { tasks = tasks.filter(x => x.id !== id); saveTasks(); renderTasks(); showToast('Удалено'); }); }
+function openTaskModal(id = null) {
+  if (id !== null) {
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    document.getElementById('modalTitle').textContent = 'Редактировать задачу';
+    document.getElementById('editId').value = t.id; document.getElementById('fSubject').value = t.subject;
+    document.getElementById('fType').value = t.type; document.getElementById('fTitle').value = t.title;
+    document.getElementById('fDeadline').value = t.deadline || ''; document.getElementById('fStatus').value = t.status;
+    document.getElementById('fNote').value = t.note || '';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Новый долг / задание';
+    document.getElementById('editId').value = '';
+    if (subjects.length) document.getElementById('fSubject').value = subjects[0];
+    document.getElementById('fType').value = TYPES[0]; document.getElementById('fTitle').value = '';
+    document.getElementById('fDeadline').value = ''; document.getElementById('fStatus').value = 'Не начато';
+    document.getElementById('fNote').value = '';
+  }
+  document.getElementById('taskModal').classList.add('open'); haptic('light');
+}
+function saveTask() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { showToast('Напиши название задания', 'danger'); haptic('error'); return; }
+  const editId = document.getElementById('editId').value;
+  const obj = { subject: document.getElementById('fSubject').value || 'Другое', type: document.getElementById('fType').value, title, deadline: document.getElementById('fDeadline').value, status: document.getElementById('fStatus').value, note: document.getElementById('fNote').value.trim() };
+  if (editId) { const i = tasks.findIndex(x => x.id === Number(editId)); if (i !== -1) tasks[i] = { ...tasks[i], ...obj }; }
+  else tasks.push({ id: tasks.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1, ...obj });
+  saveTasks(); closeModal('taskModal'); haptic('success'); renderTasks(); showToast('Сохранено!', 'ok');
+}
+
+/* BRS */
+function openAddSubjectModal() { document.getElementById('newSubjName').value = ''; document.getElementById('newSubjMods').value = '2'; document.getElementById('addSubjectModal').classList.add('open'); }
+function addNewSubject() {
+  const name = document.getElementById('newSubjName').value.trim(), mods = Number(document.getElementById('newSubjMods').value) || 2;
+  if (!name) { showToast('Впиши название предмета', 'danger'); return; }
+  if (!subjects.includes(name)) subjects.push(name);
+  brsModules[name] = mods; ensureBrsIntegrity(); saveSubjects(); saveBrsCfg(); saveBrs();
+  populateSelects(); renderBrs(); closeModal('addSubjectModal'); haptic('success'); showToast(`Предмет «${name}» добавлен!`, 'ok');
+}
+function toggleSubjectMods(s) { brsModules[s] = (brsModules[s] || 2) === 2 ? 3 : 2; ensureBrsIntegrity(); saveBrsCfg(); saveBrs(); renderBrs(); haptic('light'); }
+function removeSubjectBrs(s) { showConfirm('Убрать из БРС?', `Удалить «${s}» из таблицы баллов?`, () => { delete brsModules[s]; delete brsData[s]; saveBrsCfg(); saveBrs(); renderBrs(); }); }
+function setBrsModule(s, idx, val) {
+  let n = parseInt(val, 10); if (isNaN(n) || n < 0) n = 0; if (n > 100) n = 100;
+  if (!Array.isArray(brsData[s])) brsData[s] = new Array(brsModules[s] || 2).fill(0);
+  brsData[s][idx] = n; saveBrs(); renderBrs();
+}
+function renderBrs() {
+  let ok = 0, mid = 0, risk = 0;
+  const list = Object.keys(brsModules), total = list.length;
+  const html = list.map(s => {
+    const cnt = brsModules[s] || 2, mods = Array.isArray(brsData[s]) ? brsData[s] : new Array(cnt).fill(0);
+    const pts = mods.reduce((a, v) => a + (Number(v) || 0), 0), pct = Math.min(100, pts);
+    let badge = '', col = 'var(--danger)';
+    if (pts >= 60) { ok++; col = 'var(--ok)'; badge = `<span class="badge badge-ok">✅ Допуск (${pts}/100)</span>`; }
+    else if (pts >= 40) { mid++; col = 'var(--warn)'; badge = `<span class="badge badge-warn">⚠️ Ещё ${60 - pts} б.</span>`; }
+    else { risk++; badge = `<span class="badge badge-danger">🔥 Риск · +${60 - pts} б.</span>`; }
+    const ss = escapeHtml(s).replace(/'/g, "\\'");
+    const inputs = Array.from({ length: cnt }, (_, i) => `<div class="brs-mod-box"><div class="brs-mod-label">Модуль ${i + 1}</div><input type="number" inputmode="numeric" class="brs-mod-input" min="0" max="100" value="${Number(mods[i]) || 0}" onchange="setBrsModule('${ss}',${i},this.value)"></div>`).join('');
+    return `<div class="brs-card"><div class="brs-top"><div class="brs-name">${escapeHtml(s)}</div>${badge}</div><div class="brs-bar-wrap"><div class="brs-pass-line"></div><div class="brs-bar-fill" style="width:${pct}%;background:${col};"></div></div><div class="brs-modules-grid cols-${cnt}">${inputs}</div><div class="brs-sub-actions"><button class="mini-pill-btn" onclick="toggleSubjectMods('${ss}')">${cnt === 2 ? 'Сделать 3 мод.' : 'Сделать 2 мод.'}</button><button class="mini-pill-btn" onclick="removeSubjectBrs('${ss}')">🗑</button></div></div>`;
+  }).join('');
+  document.getElementById('brsOkCount').textContent = ok;
+  document.getElementById('brsMidCount').textContent = mid;
+  document.getElementById('brsRiskCount').textContent = risk;
+  document.getElementById('brsSummaryText').textContent = `${ok} / ${total} предметов`;
+  document.getElementById('brsSummaryFill').style.width = total ? `${Math.round((ok / total) * 100)}%` : '0%';
+  document.getElementById('brsList').innerHTML = html || '<div class="empty-state">Предметов пока нет. Отсканируй расписание или добавь вручную!</div>';
+}
+
+/* SCHEDULE */
+function detectAcademicWeek() {
+  const now = new Date(), year = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  const sept1 = new Date(year, 8, 1), day = sept1.getDay(), diff = day === 0 ? -6 : 1 - day;
+  const mon1 = new Date(year, 8, 1 + diff), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const wn = Math.max(1, Math.floor((today - mon1) / 604800000) + 1);
+  return { weekNum: wn, type: wn % 2 === 1 ? 'chisl' : 'znam' };
+}
+function setWeekType(wt) {
+  weekType = wt;
+  document.getElementById('btnChisl').classList.toggle('active', wt === 'chisl');
+  document.getElementById('btnZnam').classList.toggle('active', wt === 'znam');
+  haptic('light'); renderSchedule();
+}
+function parseLessonMinutes(str) {
+  const p = String(str || '').replace(/[–—]/g, '-').split('-');
+  if (p.length !== 2) return null;
+  const [sh, sm] = p[0].trim().split(':').map(Number), [eh, em] = p[1].trim().split(':').map(Number);
+  if (isNaN(sh) || isNaN(eh)) return null;
+  return { start: sh * 60 + (sm || 0), end: eh * 60 + (em || 0) };
+}
+function renderSchedule() {
+  const lbl = detectedWeekInfo.type === 'chisl' ? 'Числитель' : 'Знаменатель';
+  document.getElementById('weekBanner').innerHTML = `<span>🗓 Сейчас: ${detectedWeekInfo.weekNum}-я учебная неделя (${lbl})</span>`;
+  const data = (scheduleData && scheduleData[weekType]) || [], cont = document.getElementById('scheduleContainer');
+  if (!data.length) {
+    cont.innerHTML = `<div class="empty-state">Расписание на эту неделю пока пустое.<br><br>Нажми <b>«📸 Скан по фото (ИИ)»</b> или вставь <b>«👥 Код группы»</b>!</div>`;
+    return;
+  }
+  const now = new Date(), dayNames = ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+  const todayName = dayNames[now.getDay()] || '', curMin = now.getHours() * 60 + now.getMinutes();
+  cont.innerHTML = data.map(d => {
+    const isToday = d.day === todayName; let foundNext = false;
+    const lessonsHtml = (d.lessons || []).map(l => {
+      let ex = '', b = '';
+      if (isToday) {
+        const pm = parseLessonMinutes(l.time);
+        if (pm) {
+          if (curMin >= pm.start && curMin <= pm.end) { ex = 'current-lesson'; b = `<div class="status-tag active">● Идёт сейчас (ещё ${pm.end - curMin} мин)</div>`; }
+          else if (curMin < pm.start && !foundNext) { ex = 'next-lesson'; b = `<div class="status-tag next">⏳ Следующая (через ${pm.start - curMin} мин)</div>`; foundNext = true; }
+        }
+      }
+      return `<div class="lesson ${ex}"><div class="lesson-time">${escapeHtml(l.time)}</div><div class="lesson-info">${b}<div class="lesson-name">${escapeHtml(l.name)}</div><div class="lesson-meta">${escapeHtml(l.meta)}</div></div></div>`;
+    }).join('');
+    return `<div class="day-card ${isToday ? 'today' : ''}"><div class="day-title"><span>${escapeHtml(d.day)}</span>${isToday ? '<span class="today-pill">Сегодня</span>' : ''}</div>${lessonsHtml}</div>`;
+  }).join('');
+}
+
+/* POMODORO */
+function playBeep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+    const ctx = new Ctx();
+    [0, 0.22, 0.44].forEach(o => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.frequency.setValueAtTime(880, ctx.currentTime + o);
+      g.gain.setValueAtTime(0.18, ctx.currentTime + o); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + o + 0.18);
+      osc.connect(g); g.connect(ctx.destination); osc.start(ctx.currentTime + o); osc.stop(ctx.currentTime + o + 0.19);
+    });
+  } catch (e) {}
+}
+function stopTimerInterval() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+function selectTimerMode(mode, mins) {
+  stopTimerInterval(); timerMode = mode; timerTotalSec = mins * 60; timerLeftSec = timerTotalSec; timerEndTime = null;
+  document.querySelectorAll('.timer-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('timerStatusLabel').textContent = mode === 'break' ? 'Пора передохнуть' : 'Готов ботать';
+  updateTimerUI(); haptic('light');
+}
+function tickTimer() {
+  if (!timerEndTime) return;
+  const rem = Math.ceil((timerEndTime - Date.now()) / 1000);
+  if (rem <= 0) {
+    timerLeftSec = 0; timerEndTime = null; stopTimerInterval(); playBeep(); haptic('success');
+    if (timerMode !== 'break') {
+      if (timerStats.date !== getTodayKey()) timerStats = { date: getTodayKey(), minutes: 0, sessions: 0 };
+      const mins = Math.round(timerTotalSec / 60);
+      timerStats.minutes += mins; timerStats.sessions += 1; saveTimerStats(); renderTimerStats();
+      const selId = Number(document.getElementById('timerTaskSelect').value);
+      if (selId) { const tt = tasks.find(x => x.id === selId); if (tt) { tt.timeSpent = (Number(tt.timeSpent) || 0) + mins; saveTasks(); renderTasks(); } }
+      showToast(`Сессия закрыта (+${mins} мин)!`, 'ok');
+    } else showToast('Перерыв окончен!', 'ok');
+    document.getElementById('timerStatusLabel').textContent = 'Готово!';
+  } else timerLeftSec = rem;
+  updateTimerUI();
+}
+function toggleTimer() {
+  if (timerInterval) { tickTimer(); stopTimerInterval(); timerEndTime = null; document.getElementById('timerStatusLabel').textContent = 'На паузе'; updateTimerUI(); haptic('light'); return; }
+  if (timerLeftSec <= 0) timerLeftSec = timerTotalSec;
+  timerEndTime = Date.now() + timerLeftSec * 1000;
+  document.getElementById('timerStatusLabel').textContent = timerMode === 'break' ? 'Отдыхаем...' : 'Ботаем без отвлечений!';
+  haptic('medium'); timerInterval = setInterval(tickTimer, 500); updateTimerUI();
+}
+function resetTimer() { stopTimerInterval(); timerEndTime = null; timerLeftSec = timerTotalSec; document.getElementById('timerStatusLabel').textContent = timerMode === 'break' ? 'Пора передохнуть' : 'Готов ботать'; updateTimerUI(); haptic('light'); }
+function updateTimerUI() {
+  const m = Math.floor(timerLeftSec / 60), s = timerLeftSec % 60;
+  document.getElementById('timerDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const ring = document.getElementById('timerRing');
+  ring.style.strokeDashoffset = (590.62 * (timerTotalSec > 0 ? (timerTotalSec - timerLeftSec) / timerTotalSec : 0)).toFixed(2);
+  ring.style.stroke = timerMode === 'break' ? '#10b981' : '#3b82f6';
+  const btn = document.getElementById('timerToggleBtn');
+  if (timerInterval) { btn.textContent = '⏸ Пауза'; btn.classList.add('running'); }
+  else { btn.textContent = timerLeftSec < timerTotalSec && timerLeftSec > 0 ? '▶ Продолжить' : '▶ Погнали'; btn.classList.remove('running'); }
+}
+function renderTimerStats() {
+  if (timerStats.date !== getTodayKey()) timerStats = { date: getTodayKey(), minutes: 0, sessions: 0 };
+  document.getElementById('timerTodayMin').textContent = `${timerStats.minutes} мин`;
+  document.getElementById('timerSessions').textContent = timerStats.sessions;
+}
+function populateTimerTasks() {
+  const sel = document.getElementById('timerTaskSelect'), prev = sel.value;
+  sel.innerHTML = '<option value="">Без привязки к задаче</option>';
+  tasks.filter(t => t.status !== 'Сдано').forEach(t => sel.add(new Option(`[${t.subject}] ${t.title}`, t.id)));
+  if (prev) sel.value = prev;
+}
+
+/* CHEATS */
+function openCheatModal() { document.getElementById('cTitle').value = ''; document.getElementById('cBody').value = ''; document.getElementById('cheatModal').classList.add('open'); haptic('light'); }
+function saveCustomCheat() {
+  const subj = document.getElementById('cSubject').value || 'Другое', title = document.getElementById('cTitle').value.trim(), text = document.getElementById('cBody').value.trim();
+  if (!title || !text) { showToast('Заполни заголовок и текст', 'danger'); haptic('error'); return; }
+  customCheats.unshift({ id: customCheats.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1, subject: subj, title, text, isCustom: true });
+  saveCustomCheats(); closeModal('cheatModal'); haptic('success'); renderCheats(); showToast('Шпора сохранена!', 'ok');
+}
+function deleteCustomCheat(id) { showConfirm('Удалить шпору?', 'Точно удаляем?', () => { customCheats = customCheats.filter(c => c.id !== id); saveCustomCheats(); renderCheats(); }); }
+function setCheatFilter(s) { cheatFilter = s; document.querySelectorAll('.pill[data-cs]').forEach(el => el.classList.toggle('active', el.dataset.cs === s)); haptic('light'); renderCheats(); }
+function renderCheats() {
+  const q = (document.getElementById('cheatSearch').value || '').trim().toLowerCase();
+  const all = [...customCheats.map(c => ({ ...c, tags: 'своя', html: `<div class="formula-row" style="white-space:pre-wrap;">${escapeHtml(c.text)}</div>` })), ...CHEAT_SHEETS];
+  const flt = all.filter(c => {
+    if (cheatFilter === 'Свои' && !c.isCustom) return false;
+    else if (cheatFilter !== 'ALL' && cheatFilter !== 'Свои' && c.subject !== cheatFilter) return false;
+    return !q || `${c.subject} ${c.title} ${c.tags || ''} ${c.text || c.html}`.toLowerCase().includes(q);
+  });
+  document.getElementById('cheatsList').innerHTML = flt.length ? flt.map(c => `
+    <div class="cheat-card">
+      <div class="cheat-head">
+        <div class="cheat-title">${c.isCustom ? '⭐ ' : ''}${escapeHtml(c.title)}</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="badge badge-subj">${escapeHtml(c.subject)}</span>
+          ${c.isCustom ? `<button class="icon-act del" style="width:26px;height:26px;font-size:12px;" onclick="deleteCustomCheat(${c.id})">🗑</button>` : ''}
+        </div>
+      </div>
+      <div class="cheat-body">${c.html}</div>
+    </div>`).join('') : '<div class="empty-state">Шпор не найдено. Добавь свою кнопкой выше!</div>';
+}
+
+/* DB: TEACHERS & LINKS */
+function openDbModal() {
+  document.getElementById('teacherFormBox').classList.add('hidden');
+  document.getElementById('linkFormBox').classList.add('hidden');
+  switchDbTab(activeDbTab);
+  document.getElementById('dbModal').classList.add('open'); haptic('light');
+}
+function switchDbTab(tab) {
+  activeDbTab = tab;
+  document.getElementById('dbTabTeachers').classList.toggle('active', tab === 'teachers');
+  document.getElementById('dbTabLinks').classList.toggle('active', tab === 'links');
+  document.getElementById('dbViewTeachers').classList.toggle('hidden', tab !== 'teachers');
+  document.getElementById('dbViewLinks').classList.toggle('hidden', tab !== 'links');
+  if (tab === 'teachers') renderTeachers(); else renderLinks();
+}
+function toggleTeacherForm(editId = null) {
+  const box = document.getElementById('teacherFormBox');
+  if (editId !== null) {
+    const t = teachers.find(x => x.id === editId); if (!t) return;
+    document.getElementById('tEditId').value = t.id; document.getElementById('tName').value = t.name;
+    document.getElementById('tSubject').value = t.subject; document.getElementById('tRoom').value = t.room || '';
+    document.getElementById('tNote').value = t.note || ''; box.classList.remove('hidden');
+  } else {
+    const h = box.classList.contains('hidden');
+    ['tEditId','tName','tSubject','tRoom','tNote'].forEach(id => document.getElementById(id).value = '');
+    box.classList.toggle('hidden', !h);
+  }
+}
+function saveTeacher() {
+  const name = document.getElementById('tName').value.trim();
+  if (!name) { showToast('Впиши ФИО препода', 'danger'); return; }
+  const editId = document.getElementById('tEditId').value;
+  const obj = { name, subject: document.getElementById('tSubject').value.trim(), room: document.getElementById('tRoom').value.trim(), note: document.getElementById('tNote').value.trim() };
+  if (editId) { const i = teachers.findIndex(x => x.id === Number(editId)); if (i !== -1) teachers[i] = { ...teachers[i], ...obj }; }
+  else teachers.unshift({ id: teachers.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1, ...obj });
+  saveTeachers(); document.getElementById('teacherFormBox').classList.add('hidden');
+  renderTeachers(); haptic('success'); showToast('Препод сохранён!', 'ok');
+}
+function deleteTeacher(id) { showConfirm('Удалить препода?', 'Убрать из базы?', () => { teachers = teachers.filter(x => x.id !== id); saveTeachers(); renderTeachers(); }); }
+function renderTeachers() {
+  const el = document.getElementById('teachersList');
+  el.innerHTML = teachers.length ? teachers.map(t => `
+    <div class="db-card"><div class="db-card-head">
+      <div><div class="db-card-title">${escapeHtml(t.name)}</div><div class="db-card-sub">${escapeHtml(t.subject)}${t.room ? ' · ауд. ' + escapeHtml(t.room) : ''}</div>${t.note ? `<div class="db-card-sub" style="color:#d1d5db;margin-top:4px;">${escapeHtml(t.note)}</div>` : ''}</div>
+      <div style="display:flex;gap:4px;"><button class="icon-act" style="width:28px;height:28px;font-size:12px;" onclick="toggleTeacherForm(${t.id})">✏️</button><button class="icon-act del" style="width:28px;height:28px;font-size:12px;" onclick="deleteTeacher(${t.id})">🗑</button></div>
+    </div></div>`).join('') : '<div class="empty-state">Список преподов пуст.</div>';
+}
+function toggleLinkForm(editId = null) {
+  const box = document.getElementById('linkFormBox');
+  if (editId !== null) {
+    const l = links.find(x => x.id === editId); if (!l) return;
+    document.getElementById('lEditId').value = l.id; document.getElementById('lTitle').value = l.title;
+    document.getElementById('lUrl').value = l.url; document.getElementById('lNote').value = l.note || ''; box.classList.remove('hidden');
+  } else {
+    const h = box.classList.contains('hidden');
+    ['lEditId','lTitle','lUrl','lNote'].forEach(id => document.getElementById(id).value = '');
+    box.classList.toggle('hidden', !h);
+  }
+}
+function saveLink() {
+  const title = document.getElementById('lTitle').value.trim(); let url = document.getElementById('lUrl').value.trim();
+  if (!title || !url) { showToast('Впиши название и ссылку', 'danger'); return; }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const editId = document.getElementById('lEditId').value, obj = { title, url, note: document.getElementById('lNote').value.trim() };
+  if (editId) { const i = links.findIndex(x => x.id === Number(editId)); if (i !== -1) links[i] = { ...links[i], ...obj }; }
+  else links.unshift({ id: links.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1, ...obj });
+  saveLinks(); document.getElementById('linkFormBox').classList.add('hidden');
+  renderLinks(); haptic('success'); showToast('Ссылка сохранена!', 'ok');
+}
+function deleteLink(id) { showConfirm('Удалить ссылку?', 'Убрать из базы?', () => { links = links.filter(x => x.id !== id); saveLinks(); renderLinks(); }); }
+function renderLinks() {
+  const el = document.getElementById('linksList');
+  el.innerHTML = links.length ? links.map(l => `
+    <div class="db-card"><div class="db-card-head">
+      <div style="min-width:0;flex:1;"><div class="db-card-title">${escapeHtml(l.title)}</div>${l.note ? `<div class="db-card-sub">${escapeHtml(l.note)}</div>` : ''}<a class="db-card-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">↗ ${escapeHtml(l.url)}</a></div>
+      <div style="display:flex;gap:4px;"><button class="icon-act" style="width:28px;height:28px;font-size:12px;" onclick="toggleLinkForm(${l.id})">✏️</button><button class="icon-act del" style="width:28px;height:28px;font-size:12px;" onclick="deleteLink(${l.id})">🗑</button></div>
+    </div></div>`).join('') : '<div class="empty-state">Ссылок пока нет.</div>';
+}
+
+/* SETTINGS & BACKUP */
+function openSettings() {
+  document.getElementById('importArea').value = '';
+  document.getElementById('settingsGroupInput').value = (profile && profile.group) || '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+function saveGroupName() {
+  const val = document.getElementById('settingsGroupInput').value.trim();
+  if (!val) return;
+  profile = { ...(profile || {}), group: val };
+  saveProfile(); updateHeaderGroup(); haptic('success'); showToast('Группа обновлена!', 'ok');
+}
+function exportJSON() {
+  const data = JSON.stringify({ version: 8, profile, subjects, brsModules, brs: brsData, scheduleData, tasks, timerStats, customCheats, teachers, links }, null, 2);
+  if (copyTextSafe(data)) { showToast('Полный бэкап v8 скопирован!', 'ok'); haptic('success'); }
+  else { document.getElementById('importArea').value = data; showToast('Скопируй JSON из поля ниже'); }
+}
+function importJSON() {
+  try {
+    const p = JSON.parse(document.getElementById('importArea').value);
+    if (Array.isArray(p)) { tasks = p; saveTasks(); }
+    else if (p && Array.isArray(p.tasks)) {
+      tasks = p.tasks; saveTasks();
+      if (p.profile) { profile = p.profile; saveProfile(); updateHeaderGroup(); }
+      if (Array.isArray(p.subjects)) { subjects = p.subjects; saveSubjects(); }
+      if (p.brsModules) { brsModules = p.brsModules; saveBrsCfg(); }
+      if (p.brs) { brsData = p.brs; ensureBrsIntegrity(); saveBrs(); }
+      if (p.scheduleData) { scheduleData = p.scheduleData; saveSchedule(); }
+      if (p.timerStats) { timerStats = p.timerStats; saveTimerStats(); }
+      if (Array.isArray(p.customCheats)) { customCheats = p.customCheats; saveCustomCheats(); }
+      if (Array.isArray(p.teachers)) { teachers = p.teachers; saveTeachers(); }
+      if (Array.isArray(p.links)) { links = p.links; saveLinks(); }
+    } else throw new Error();
+    closeModal('settingsModal'); populateSelects(); renderTasks(); renderBrs(); renderSchedule(); renderTimerStats(); renderCheats();
+    haptic('success'); showToast('Бэкап загружен!', 'ok');
+  } catch (e) { haptic('error'); showToast('Неверный формат JSON', 'danger'); }
+}
+function askResetProfile() {
+  showConfirm('Сменить группу / Сбросить?', 'Откроется стартовый экран выбора группы (текущие долги сотрутся).', () => {
+    localStorage.removeItem(PROFILE_KEY); localStorage.removeItem(STORAGE_KEY);
+    closeModal('settingsModal');
+    document.getElementById('onbGroupInput').value = '';
+    document.getElementById('onboardingModal').classList.add('open');
+  });
+}
+
+/* INIT */
+(function init() {
+  document.getElementById('todayLabel').textContent = 'Сегодня: ' + new Date().toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready(); tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.setHeaderColor) tg.setHeaderColor('#0c0d10');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0c0d10');
+    }
+  } catch (e) {}
+
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    if (bd.id === 'onboardingModal') return;
+    bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
+  });
+
+  const hasProfile = loadAllData();
+  updateHeaderGroup();
+  populateSelects();
+
+  detectedWeekInfo = detectAcademicWeek();
+  weekType = detectedWeekInfo.type;
+  document.getElementById('btnChisl').classList.toggle('active', weekType === 'chisl');
+  document.getElementById('btnZnam').classList.toggle('active', weekType === 'znam');
+
+  renderTasks(); populateTimerTasks(); updateTimerUI(); renderTimerStats();
+  if (!hasProfile) document.getElementById('onboardingModal').classList.add('open');
+})();
+</script>
+</body>
+</html>
