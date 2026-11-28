@@ -880,12 +880,12 @@ function compressImage(file) {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        let w = img.width, h = img.height, maxW = 1280;
+        let w = img.width, h = img.height, maxW = 960;
         if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
       };
       img.onerror = reject; img.src = e.target.result;
     };
@@ -913,33 +913,86 @@ async function handleScanFiles(fileList) {
   document.getElementById('scanStartBtn').disabled = pendingScanImages.length === 0;
 }
 
+function mergeWeekDays(targetDays, incomingDays) {
+  const order = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+  const map = new Map();
+  (targetDays || []).forEach(d => map.set(d.day, [...(d.lessons || [])]));
+  (incomingDays || []).forEach(d => {
+    if (!d || !d.day) return;
+    const list = map.get(d.day) || [];
+    (d.lessons || []).forEach(l => {
+      const key = `${l.time || ''}|${l.name || ''}`.toLowerCase();
+      if (!list.some(x => `${x.time || ''}|${x.name || ''}`.toLowerCase() === key)) {
+        list.push(l);
+      }
+    });
+    map.set(d.day, list);
+  });
+  return Array.from(map.entries())
+    .filter(([, lessons]) => lessons.length > 0)
+    .sort((a, b) => {
+      const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    })
+    .map(([day, lessons]) => ({
+      day,
+      lessons: lessons.sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')))
+    }));
+}
+
 async function runAiScan() {
   if (!pendingScanImages.length) return;
   const btn = document.getElementById('scanStartBtn');
   btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Нейросеть читает пары (5–10 сек)...';
+
   try {
     const weekHint = document.getElementById('scanWeekHint').value;
-    const res = await fetch('/.netlify/functions/parse-schedule', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ images: pendingScanImages, weekHint })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+    let mergedChisl = [];
+    let mergedZnam = [];
+    let mergedSubjects = [];
+    let mergedTeachers = [];
+    let detectedGroup = '';
 
-    if (Array.isArray(data.chisl) && data.chisl.length) scheduleData.chisl = data.chisl;
-    if (Array.isArray(data.znam) && data.znam.length) scheduleData.znam = data.znam;
+    // Отправляем по 1 фотке, чтобы не ловить 10-секундный таймаут Netlify
+    for (let i = 0; i < pendingScanImages.length; i++) {
+      btn.innerHTML = `<span class="spinner"></span>Читаю фото ${i + 1} из ${pendingScanImages.length}...`;
+      const res = await fetch('/.netlify/functions/parse-schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ images: [pendingScanImages[i]], weekHint })
+      });
+
+      const rawText = await res.text();
+      let data = {};
+      try { data = JSON.parse(rawText); } catch (e) {}
+
+      if (!res.ok) {
+        throw new Error(data.error || data.errorMessage || `Ошибка сервера (${res.status})`);
+      }
+
+      if (Array.isArray(data.chisl) && data.chisl.length) {
+        mergedChisl = mergeWeekDays(mergedChisl, data.chisl);
+      }
+      if (Array.isArray(data.znam) && data.znam.length) {
+        mergedZnam = mergeWeekDays(mergedZnam, data.znam);
+      }
+      if (data.group && !detectedGroup) detectedGroup = data.group;
+      if (Array.isArray(data.subjects)) mergedSubjects.push(...data.subjects);
+      if (Array.isArray(data.teachers)) mergedTeachers.push(...data.teachers);
+    }
+
+    if (mergedChisl.length) scheduleData.chisl = mergedChisl;
+    if (mergedZnam.length) scheduleData.znam = mergedZnam;
     if (weekHint.includes('Одинаковое') && scheduleData.chisl.length && !scheduleData.znam.length) {
       scheduleData.znam = JSON.parse(JSON.stringify(scheduleData.chisl));
     }
     saveSchedule();
 
-    if (data.group && (!profile.group || profile.group === 'Моя группа')) {
-      profile.group = data.group; saveProfile(); updateHeaderGroup();
+    if (detectedGroup && (!profile.group || profile.group === 'Моя группа')) {
+      profile.group = detectedGroup; saveProfile(); updateHeaderGroup();
     }
-    if (Array.isArray(data.subjects) && data.subjects.length) {
-      data.subjects.forEach(s => {
+    if (mergedSubjects.length) {
+      mergedSubjects.forEach(s => {
         const clean = String(s || '').trim();
         if (!clean) return;
         if (!subjects.includes(clean)) subjects.push(clean);
@@ -947,9 +1000,9 @@ async function runAiScan() {
       });
       ensureBrsIntegrity(); saveSubjects(); saveBrsCfg(); saveBrs(); populateSelects();
     }
-    if (Array.isArray(data.teachers) && data.teachers.length) {
+    if (mergedTeachers.length) {
       let maxId = teachers.reduce((m, x) => Math.max(m, x.id || 0), 0);
-      data.teachers.forEach(t => {
+      mergedTeachers.forEach(t => {
         const name = String(t.name || '').trim();
         if (name && !teachers.some(x => x.name.toLowerCase() === name.toLowerCase())) {
           teachers.push({ id: ++maxId, name, subject: t.subject || '', room: t.room || '', note: t.note || '' });
@@ -961,8 +1014,8 @@ async function runAiScan() {
     showToast('Расписание и предметы распознаны! 🔥', 'ok');
   } catch (err) {
     haptic('error');
-    const msg = err.message.includes('Failed to fetch') || err.message.includes('Unexpected token')
-      ? 'ИИ-сканер работает только после деплоя на Netlify' : err.message;
+    const msg = err.message.includes('Failed to fetch')
+      ? 'Нет связи с сервером Netlify' : err.message;
     showToast(msg, 'danger');
     btn.disabled = false; btn.innerHTML = '✨ Распознать расписание';
   }
