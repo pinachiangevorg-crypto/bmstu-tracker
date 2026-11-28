@@ -77,7 +77,10 @@ exports.handler = async (event) => {
         contents: [{ parts }],
         generationConfig: {
           responseMimeType: 'application/json',
-          temperature: 0.1
+          temperature: 0.1,
+          thinkingConfig: {
+            thinkingLevel: 'LOW'
+          }
         }
       })
     });
