@@ -69,28 +69,62 @@ exports.handler = async (event) => {
       });
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.1,
-          thinkingConfig: {
-            thinkingLevel: 'LOW'
-          }
-        }
-      })
-    });
+    // Быстрые Lite-модели с авто-переключением, если одна перегружена или зависла
+    const models = [
+      { id: 'gemini-3.5-flash-lite', minimalThinking: true, timeoutMs: 12000 },
+      { id: 'gemini-3.1-flash-lite', minimalThinking: true, timeoutMs: 10000 },
+      { id: 'gemini-2.5-flash-lite', minimalThinking: false, timeoutMs: 7000 }
+    ];
 
-    const data = await response.json();
-    if (!response.ok) {
+    let data = null;
+    let lastError = 'Ошибка Gemini API';
+    let lastStatus = 502;
+
+    for (const m of models) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), m.timeoutMs);
+
+      try {
+        const generationConfig = { responseMimeType: 'application/json' };
+        if (m.minimalThinking) {
+          generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${apiKey}`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig
+          })
+        });
+
+        clearTimeout(timer);
+        const json = await response.json();
+
+        if (response.ok) {
+          data = json;
+          break;
+        }
+
+        lastStatus = response.status;
+        lastError = json.error?.message || `Ошибка ${m.id} (${response.status})`;
+      } catch (fetchErr) {
+        clearTimeout(timer);
+        lastStatus = 504;
+        lastError = fetchErr.name === 'AbortError'
+          ? `Таймаут модели ${m.id}`
+          : fetchErr.message;
+      }
+    }
+
+    if (!data) {
       return {
-        statusCode: response.status,
+        statusCode: lastStatus,
         headers,
-        body: JSON.stringify({ error: data.error?.message || 'Ошибка Gemini API' })
+        body: JSON.stringify({ error: lastError })
       };
     }
 
