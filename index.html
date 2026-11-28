@@ -36,7 +36,7 @@
     line-height: 1.4; overflow-x: hidden;
   }
 
-  body { padding-bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(var(--nav-h) + 124px + env(safe-area-inset-bottom, 0px)); }
 
   .container { max-width: 760px; margin: 0 auto; padding: 14px 14px 16px; }
 
@@ -55,11 +55,12 @@
 
   /* Bottom Nav */
   .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0;
+    position: fixed; left: 0; right: 0; bottom: 52px;
     height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: rgba(22, 24, 31, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 80;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); z-index: 80;
   }
   .bnav-btn {
     border: none; background: transparent; color: var(--text-muted);
@@ -255,7 +256,7 @@
 
   /* FAB, Modals, Toast */
   .fab {
-    position: fixed; right: 16px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px));
+    position: fixed; right: 16px; bottom: calc(var(--nav-h) + 68px + env(safe-area-inset-bottom, 0px));
     background: var(--accent); color: #fff; border: none; border-radius: 999px;
     padding: 13px 18px; font-size: 14px; font-weight: 800; box-shadow: 0 8px 24px rgba(59, 130, 246, 0.45);
     cursor: pointer; z-index: 60; display: flex; align-items: center; gap: 6px;
