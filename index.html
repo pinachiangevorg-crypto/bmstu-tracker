@@ -457,14 +457,14 @@
   <div class="modal">
     <h2 style="margin:0 0 6px 0; font-size:20px;">👋 Привет, бауманец!</h2>
     <p style="margin:0 0 14px 0; font-size:13px; color:var(--text-muted);">
-      Выбери, как начнём: загрузить готовую базу МТ1-11/6 или настроить под свою группу (расписание распознаем по фотке за 5 секунд).
+      Введи свою группу (расписание распознаем по фотке за 5 секунд) или выбери готовое расписание МТ1-11/6.
     </p>
     <div class="form-group">
-      <label>Твоя группа (для другого факультета)</label>
+      <label>Твоя группа</label>
       <input type="text" id="onbGroupInput" placeholder="Например: ИУ7-12Б или СМ2-11">
     </div>
     <button class="btn-primary" onclick="finishOnboarding('custom')">🚀 Начать со своей группой</button>
-    <button class="btn-secondary" onclick="finishOnboarding('mt1')">⚙️ Я из МТ1-11/6 (готовая база)</button>
+    <button class="btn-secondary" onclick="finishOnboarding('mt1')">⚙️ Я из МТ1-11/6 (пары и предметы)</button>
   </div>
 </div>
 
@@ -672,30 +672,11 @@ const TYPES = ['РК', 'Типовик', 'Лаба', 'Чертеж', 'ДЗ', 'К
 const MT1_SUBJECTS = ['Матан', 'Ангем', 'Информатика', 'Химия', 'Инжграф', 'Начерт', 'Английский язык', 'История России', 'УТП МТ13', 'Введение в спец.', 'Физкультура'];
 const MT1_BRS_MODULES = { 'Матан': 2, 'Ангем': 2, 'Информатика': 2, 'Химия': 3, 'Инжграф': 3, 'Начерт': 3, 'Английский язык': 3, 'История России': 3, 'Введение в спец.': 2, 'Физкультура': 2 };
 
-const MT1_TASKS = [
-  { id: 1, subject: 'Химия', type: 'РК', title: 'РК2', deadline: '2026-11-23', status: 'В процессе', note: 'Можно пользоваться тетрадкой' },
-  { id: 2, subject: 'Матан', type: 'РК', title: 'РК1 (пересдача)', deadline: '2026-11-24', status: 'В процессе', note: 'Главный приоритет' },
-  { id: 3, subject: 'Матан', type: 'Типовик', title: 'Типовик 1', deadline: '2026-11-24', status: 'Не начато', note: 'Сдать ко вторнику' },
-  { id: 4, subject: 'Матан', type: 'Типовик', title: 'Типовик 2', deadline: '', status: 'Не начато', note: 'Без жёсткого дедлайна' },
-  { id: 5, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 1, 2, 3 (чистовики)', deadline: '2026-11-24', status: 'В процессе', note: 'Доделать дома' },
-  { id: 6, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 4, 5, 6 (черновики)', deadline: '2026-11-24', status: 'Не начато', note: 'На проверку во вторник' },
-  { id: 7, subject: 'Инжграф', type: 'Чертеж', title: 'Чертежи 4, 5, 6 (чистовики)', deadline: '', status: 'Не начато', note: 'После проверки черновиков' },
-  { id: 8, subject: 'Начерт', type: 'ДЗ', title: 'ДЗ 2 и ДЗ 3', deadline: '2026-11-25', status: 'Не начато', note: 'Сдача в среду' },
-  { id: 9, subject: 'Начерт', type: 'ДЗ', title: 'ДЗ 4', deadline: '', status: 'Не начато', note: 'После ДЗ 2 и 3' },
-  { id: 10, subject: 'Английский язык', type: 'Презентация', title: 'Презентация', deadline: '2026-11-26', status: 'Не начато', note: 'Четверг (12:25)' },
-  { id: 11, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Массивы', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
-  { id: 12, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Калькулятор', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
-  { id: 13, subject: 'Информатика', type: 'Лаба', title: 'Лаба: Банки', deadline: '2026-11-28', status: 'Просрочено', note: 'Просрочка' },
-  { id: 14, subject: 'Информатика', type: 'Лаба', title: 'Лаба: DnD', deadline: '', status: 'Не начато', note: 'Текущая лаба' },
-  { id: 15, subject: 'Ангем', type: 'РК', title: 'РК1 (пересдача)', deadline: '', status: 'Не начато', note: 'Уточнить дату' },
-  { id: 16, subject: 'Ангем', type: 'Типовик', title: 'Типовик 1', deadline: '', status: 'Не начато', note: 'Уточнить дедлайн' }
-];
-
 const MT1_TEACHERS = [
   { id: 1, name: 'Зорина И.Г.', subject: 'Матан (сем) / Ангем (лек)', room: '732л / 744л', note: '' },
   { id: 2, name: 'Винокуров Д.Л.', subject: 'Матан (лекция)', room: '212л', note: '' },
   { id: 3, name: 'Егорова С.Н.', subject: 'Ангем (семинар)', room: '919л', note: '' },
-  { id: 4, name: 'Евтушенко Е.Р.', subject: 'Информатика (сем/лабы)', room: '917л / 225л', note: 'Приём просроченных лаб' },
+  { id: 4, name: 'Евтушенко Е.Р.', subject: 'Информатика (сем/лабы)', room: '917л / 225л', note: '' },
   { id: 5, name: 'Толпинская Н.Б.', subject: 'Информатика (лекция)', room: '744л', note: '' },
   { id: 6, name: 'Пеганов М.Г.', subject: 'Инжграф', room: '1141л / 1139л', note: '' },
   { id: 7, name: 'Клевцова К.С.', subject: 'Начерт (семинар)', room: '1139л / 1141л', note: '' },
@@ -842,7 +823,7 @@ function loadAllData() {
   try { brsData = JSON.parse(localStorage.getItem(BRS_KEY)) || {}; } catch (e) { brsData = {}; }
   ensureBrsIntegrity();
   try { scheduleData = JSON.parse(localStorage.getItem(SCHEDULE_KEY)) || JSON.parse(JSON.stringify(MT1_SCHEDULE)); } catch (e) { scheduleData = JSON.parse(JSON.stringify(MT1_SCHEDULE)); }
-  try { const r = localStorage.getItem(STORAGE_KEY); tasks = r ? JSON.parse(r) : (profile.preset === 'mt1' ? JSON.parse(JSON.stringify(MT1_TASKS)) : []); } catch (e) { tasks = []; }
+  try { const r = localStorage.getItem(STORAGE_KEY); tasks = r ? JSON.parse(r) : []; } catch (e) { tasks = []; }
   try { const r = localStorage.getItem(TIMER_KEY); if (r) timerStats = JSON.parse(r); } catch (e) {}
   if (timerStats.date !== getTodayKey()) timerStats = { date: getTodayKey(), minutes: 0, sessions: 0 };
   try { customCheats = JSON.parse(localStorage.getItem(CUSTOM_CHEATS_KEY)) || []; } catch (e) { customCheats = []; }
@@ -858,7 +839,7 @@ function finishOnboarding(mode) {
     brsModules = JSON.parse(JSON.stringify(MT1_BRS_MODULES));
     brsData = {}; ensureBrsIntegrity();
     scheduleData = JSON.parse(JSON.stringify(MT1_SCHEDULE));
-    tasks = JSON.parse(JSON.stringify(MT1_TASKS));
+    tasks = [];
     teachers = JSON.parse(JSON.stringify(MT1_TEACHERS));
     links = JSON.parse(JSON.stringify(DEFAULT_LINKS));
   } else {
@@ -874,7 +855,7 @@ function finishOnboarding(mode) {
   closeModal('onboardingModal'); updateHeaderGroup(); populateSelects(); renderTasks(); renderBrs(); renderSchedule();
   haptic('success');
   if (mode === 'custom') { switchView('schedule'); showToast('Загрузи скрины расписания или код группы!', 'ok'); }
-  else showToast('База МТ1-11/6 загружена!', 'ok');
+  else showToast('Расписание МТ1-11/6 загружено!', 'ok');
 }
 
 function updateHeaderGroup() {
